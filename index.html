@@ -343,6 +343,8 @@ function dilate(m,w,h){const o=new Uint8Array(m.length);for(let y=1;y<h-1;y++)fo
 function fillHoles(m,w,h){const n=m.length,v=new Uint8Array(n),st=new Int32Array(n);let sp=0;const push=i=>{if(!m[i]&&!v[i]){v[i]=1;st[sp++]=i}};for(let x=0;x<w;x++){push(x);push((h-1)*w+x)}for(let y=0;y<h;y++){push(y*w);push(y*w+w-1)}while(sp){const i=st[--sp],x=i%w;if(x>0)push(i-1);if(x<w-1)push(i+1);if(i>=w)push(i-w);if(i<n-w)push(i+w)}for(let i=0;i<n;i++)if(!m[i]&&!v[i])m[i]=1}
 function hullArea(f){const p=[];for(let i=0;i<f.length;i+=2)p.push([f[i],f[i+1]]);if(p.length<3)return 0;p.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];for(const q of p){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}for(let i=p.length-1;i>=0;i--){const q=p[i];while(up.length>1&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}const hp=lo.slice(0,-1).concat(up.slice(0,-1));let a=0,per=0;for(let i=0;i<hp.length;i++){const u=hp[i],v=hp[(i+1)%hp.length];a+=u[0]*v[1]-v[0]*u[1];per+=Math.hypot(v[0]-u[0],v[1]-u[1])}return Math.abs(a)/2+per/2+1}
 const median=a=>{if(!a.length)return 0;const b=Float64Array.from(a).sort();return b[b.length>>1]};
+/* mediana ponderada pela área: o tamanho típico não é puxado por sujeirinhas do fundo */
+const wmedian=a=>{if(!a.length)return 0;const b=Float64Array.from(a).sort();let t=0;for(const v of b)t+=v;let c=0;for(const v of b){c+=v;if(c>=t/2)return v}return b[b.length-1]};
 async function bitmap(file){if(window.createImageBitmap){try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){}}return await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('formato'));im.src=URL.createObjectURL(file)})}
 
 /* ---------- melhoria da imagem ---------- */
@@ -382,7 +384,7 @@ async function analyze(rec){
  const t=Math.max(S.minT,Math.min(otsu(hist,n)/2,noise*4+8)),tw=Math.max(S.minT*.6,t*.6,noise*2.5+3);let m=new Uint8Array(n);const wk=new Uint8Array(n);
  const bgC=Math.hypot(bg[1],bg[2]),bgH=Math.atan2(bg[2],bg[1]);
  for(let i=0;i<n;i++){const dl=L[i]-bg[0],dab=Math.hypot(A[i]-bg[1],B[i]-bg[2]),de=Math.hypot(dl,dab);if(de>tw){
-  if(S.shadow&&dl<0){if(bgC<8){if(dab<7&&dl>-30)continue}else{const C=Math.hypot(A[i],B[i]);let dh=Math.abs(Math.atan2(B[i],A[i])-bgH);if(dh>Math.PI)dh=2*Math.PI-dh;if(dh<.3&&C>bgC*.3&&C<bgC*1.15)continue}}
+  if(S.shadow&&dl<0){if(bgC<8){if(dab<7&&dl>-30)continue}else{const C=Math.hypot(A[i],B[i]);let dh=Math.abs(Math.atan2(B[i],A[i])-bgH);if(dh>Math.PI)dh=2*Math.PI-dh;if(dh<.45&&C>bgC*.15&&C<bgC*1.15)continue}}
   if(de>t)m[i]=1;else wk[i]=1}}
  /* histerese: bordas e pontas mais claras da semente, ligadas a ela, também entram */
  {const st2=new Int32Array(n);let sp=0;for(let i=0;i<n;i++)if(m[i])st2[sp++]=i;while(sp){const i=st2[--sp],x=i%w;for(const j of [x>0?i-1:-1,x<w-1?i+1:-1,i-w,i+w])if(j>=0&&j<n&&wk[j]&&!m[j]){m[j]=1;st2[sp++]=j}}}
@@ -395,7 +397,7 @@ async function analyze(rec){
   C.push(c)}
  let minA=Math.max(25,n*2e-5);
  /* separa sementes encostadas: centros pela distância à borda e divisão pelo centro mais próximo */
- if(S.split){const big=C.filter(c=>c.a>=minA&&!(c.x0<=2||c.y0<=2||c.x1>=w-3||c.y1>=h-3)),mA0=median(big.map(c=>c.a));
+ if(S.split){const big=C.filter(c=>c.a>=minA&&!(c.x0<=2||c.y0<=2||c.x1>=w-3||c.y1>=h-3)),mA0=wmedian(big.map(c=>c.a));
   if(mA0>0){const R0=Math.sqrt(mA0),nc=[];for(const c of C){const bd=c.x0<=2||c.y0<=2||c.x1>=w-3||c.y1>=h-3;if(c.a<(bd?.6:1.6)*mA0||c.a>12*mA0){nc.push(c);continue}
    const bw=c.x1-c.x0+1,bh=c.y1-c.y0+1,D=new Float32Array(bw*bh);for(let y=0;y<bh;y++)for(let x=0;x<bw;x++)D[y*bw+x]=lab[(y+c.y0)*w+x+c.x0]===c.l?1e9:0;
    for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){const i=y*bw+x;if(!D[i])continue;let v=D[i];if(x>0)v=Math.min(v,D[i-1]+1);else v=Math.min(v,1);if(y>0)v=Math.min(v,D[i-bw]+1);else v=Math.min(v,1);if(x>0&&y>0)v=Math.min(v,D[i-bw-1]+1.414);if(x<bw-1&&y>0)v=Math.min(v,D[i-bw+1]+1.414);D[i]=v}
@@ -419,6 +421,7 @@ async function analyze(rec){
     const X=x+c.x0,Y=y+c.y0,pc2=parts[bi];lab[Y*w+X]=pc2.l;pc2.a++;pc2.sx+=X;pc2.sy+=Y;pc2.sxx+=X*X;pc2.syy+=Y*Y;pc2.sxy+=X*Y;if(X<pc2.x0)pc2.x0=X;if(X>pc2.x1)pc2.x1=X;if(Y<pc2.y0)pc2.y0=Y;if(Y>pc2.y1)pc2.y1=Y}
    for(const pc2 of parts)nc.push(pc2)}
    C.length=0;C.push(...nc)}}
+ {const typ=wmedian(C.filter(c=>c.a>=minA&&!(c.x0<=2||c.y0<=2||c.x1>=w-3||c.y1>=h-3)).map(c=>c.a));if(typ)minA=Math.max(minA,typ*.05)}
  const K=new Uint8Array(nl+1);for(const c of C)if(c.a>=minA)K[c.l]=1;
  const P=new Float64Array(nl+1),BP=[],sL=new Float64Array(nl+1),sA=new Float64Array(nl+1),sB=new Float64Array(nl+1),ni=new Float64Array(nl+1),inr=new Uint8Array(n);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,l=lab[i];if(!l||!K[l])continue;
@@ -426,7 +429,7 @@ async function analyze(rec){
  const seeds=[];
  for(const c of C){if(!K[c.l])continue;const l=c.l,mx=c.sx/c.a,my=c.sy/c.a,vxx=c.sxx/c.a-mx*mx,vyy=c.syy/c.a-my*my,vxy=c.sxy/c.a-mx*my,tr=vxx+vyy,dt=Math.sqrt(Math.max(0,(vxx-vyy)**2/4+vxy*vxy));
   seeds.push({l,x:mx,y:my,x0:c.x0,y0:c.y0,x1:c.x1,y1:c.y1,area:c.a,len:4*Math.sqrt(tr/2+dt),wid:4*Math.sqrt(Math.max(0,tr/2-dt)),circ:Math.min(1,4*Math.PI*c.a/(P[l]*1.1)**2),sol:Math.min(1,c.a/Math.max(1,hullArea(BP[l]||[]))),border:c.x0<=2||c.y0<=2||c.x1>=w-3||c.y1>=h-3,mL:ni[l]?sL[l]/ni[l]:0,mA:ni[l]?sA[l]/ni[l]:0,mB:ni[l]?sB[l]/ni[l]:0})}
- const inner=seeds.filter(s=>!s.border),medA=median(inner.map(s=>s.area))||1;
+ const inner=seeds.filter(s=>!s.border),medA=wmedian(inner.map(s=>s.area))||1;
  let whole=inner.filter(s=>s.area>.65*medA&&s.area<1.6*medA);if(!whole.length)whole=inner.length?inner:seeds;
  whole.sort((a,b)=>b.mL-a.mL);const top=whole.slice(0,Math.max(1,Math.ceil(whole.length/2)));
  const ref=[median(top.map(s=>s.mL)),median(top.map(s=>s.mA)),median(top.map(s=>s.mB))];
@@ -439,7 +442,7 @@ async function analyze(rec){
  for(let i=0;i<n;i++){const li=lab[i];if(!li||!K[li])continue;const Lv=L[i],a=A[i],b=B[i],Cv=Math.hypot(a,b);let hh=Math.atan2(b,a)*180/Math.PI;if(hh<0)hh+=360;const dL=Lv-Lr;let dh=hh-hr;if(dh>180)dh-=360;if(dh<-180)dh+=360;let q;
   if(G)q=Lv<12?4:classify(dL,a-ar,b-br,G);
   else if(Lv<22||dL<-52/sn)q=4;
-  else if(dh>12/sn&&a<Math.min(ar-2,-3)&&Cv>5)q=2;
+  else if(dh>12/sn&&a<Math.min(ar-2,-6)&&Cv>10)q=2;
   else if((hh>345||hh<48)&&Cv>Math.max(25,Cr*.75)&&a>ar+15/sn&&dL>-58)q=7;
   else if(Cv>6&&(hh>290||hh<15)&&a>ar+6/sn)q=6;
   else if(Cv<Cr*S.arc&&(dL<-16/sn||(dh<-14/sn&&a>ar+5/sn&&dL<-6)))q=3;
@@ -448,10 +451,10 @@ async function analyze(rec){
   else q=1;
   cls[i]=q;if(inr[i])cnt[li*9+q]++}
  /* textura: pixel alterado (ardido, queimado, púrpura, vermelho) em linha fina = estria; agrupado = mancha */
- const alt=new Uint8Array(n);for(let i=0;i<n;i++){const q=cls[i];if(q===3||q===4||q===6||q===7)alt[i]=1}
- const W1=w+1,II=new Int32Array(W1*(h+1));for(let y=0;y<h;y++){let rs=0;for(let x=0;x<w;x++){rs+=alt[y*w+x];II[(y+1)*W1+x+1]=II[y*W1+x+1]+rs}}
+ const alt=new Uint8Array(n);for(let i=0;i<n;i++){const q=cls[i];if(q===3||q===4||q===6||q===7)alt[i]=1;else if(q===8)alt[i]=2}
+ const W1=w+1,II=new Int32Array(W1*(h+1));for(let y=0;y<h;y++){let rs=0;for(let x=0;x<w;x++){rs+=alt[y*w+x]?1:0;II[(y+1)*W1+x+1]=II[y*W1+x+1]+rs}}
  const rr=Math.max(3,Math.round(Math.sqrt(medA)*.07)),thinA=new Float64Array(nl+1),blobA=new Float64Array(nl+1);
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!alt[i])continue;const xa=Math.max(0,x-rr),xb=Math.min(w,x+rr+1),ya=Math.max(0,y-rr),yb=Math.min(h,y+rr+1);const s2=II[yb*W1+xb]-II[ya*W1+xb]-II[yb*W1+xa]+II[ya*W1+xa];if(!inr[i])continue;if(s2/((xb-xa)*(yb-ya))<.4)thinA[lab[i]]++;else blobA[lab[i]]++}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!alt[i])continue;const xa=Math.max(0,x-rr),xb=Math.min(w,x+rr+1),ya=Math.max(0,y-rr),yb=Math.min(h,y+rr+1);const s2=II[yb*W1+xb]-II[ya*W1+xb]-II[yb*W1+xa]+II[ya*W1+xa];if(!inr[i])continue;if(s2/((xb-xa)*(yb-ya))<.4)thinA[lab[i]]++;else if(alt[i]===1)blobA[lab[i]]++}
  for(const s of seeds){const o=s.l*9;let tot=0;for(let q=1;q<9;q++)tot+=cnt[o+q];tot=tot||1;s.f=[0];for(let q=1;q<9;q++)s.f.push(cnt[o+q]/tot);s.thin=thinA[s.l]/tot*100;s.blob=blobA[s.l]/tot*100;
   s.rel=s.area/medA;s.mass=s.area**1.5;s.att=false;const F=s.f.map(v=>v*100);
   if(s.border||s.len>3.5*Math.max(1,s.wid)||(Math.hypot(s.mA,s.mB)<Math.max(6,Cr*.25)&&s.mL>Lr+4&&s.mL>80&&s.area>1.4*medA))s.cls='borda';

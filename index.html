@@ -350,11 +350,14 @@ function domRGB(d,n){const H=new Map(),st=Math.max(1,Math.floor(n/60000));for(le
 function enhance(cx,w,h,first){const E=S.enh||{};if(!E.bg&&!E.cont&&!E.sharp&&!E.noise)return;const im=cx.getImageData(0,0,w,h),d=im.data,n=w*h;
  const blur=src=>{const o=new Uint8ClampedArray(src.length);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=(y*w+x)*4;for(let c=0;c<3;c++){let t=0,k=0;for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=h)continue;for(let dx=-1;dx<=1;dx++){const xx=x+dx;if(xx<0||xx>=w)continue;t+=src[(yy*w+xx)*4+c];k++}}o[j+c]=t/k}o[j+3]=255}return o};
  if(E.noise){const b=blur(d);for(let i=0;i<d.length;i+=4)for(let c=0;c<3;c++)d[i+c]=(d[i+c]+b[i+c]*2)/3}
- if(E.bg){const bg=domRGB(d,n);if(first||!BGREF)BGREF=bg;else{const g=[0,1,2].map(c=>Math.max(.6,Math.min(1.6,BGREF[c]/Math.max(8,bg[c]))));for(let i=0;i<d.length;i+=4){d[i]*=g[0];d[i+1]*=g[1];d[i+2]*=g[2]}}}
+ if(E.bg){const bg=domRGB(d,n);if(first||!BGREF)BGREF=bg;else{
+  /* só corrige tom de luz (sem mudar o brilho) e só se o fundo for o mesmo tipo de bandeja */
+  let g=[0,1,2].map(c=>BGREF[c]/Math.max(8,bg[c]));const mg=(g[0]+g[1]+g[2])/3;g=g.map(v=>v/mg);
+  const sameTray=Math.max(...g)/Math.min(...g)<1.5;if(sameTray){g=g.map(v=>Math.max(.88,Math.min(1.14,v)));if(Math.max(...g.map(v=>Math.abs(v-1)))>.015)for(let i=0;i<d.length;i+=4){d[i]*=g[0];d[i+1]*=g[1];d[i+2]*=g[2]}}}}
  if(E.cont){const hs=new Uint32Array(256),st=Math.max(1,Math.floor(n/80000));let m=0;for(let i=0;i<n;i+=st){const j=i*4;hs[(d[j]*.299+d[j+1]*.587+d[j+2]*.114)|0]++;m++}
   let a=0,lo=0,hi=255;for(let v=0;v<256;v++){a+=hs[v];if(a>=m*.005){lo=v;break}}a=0;for(let v=255;v>=0;v--){a+=hs[v];if(a>=m*.005){hi=v;break}}
-  if(hi-lo>40){const k=Math.min(1.6,245/(hi-lo));if(k>1.03)for(let i=0;i<d.length;i+=4)for(let c=0;c<3;c++)d[i+c]=(d[i+c]-lo)*k+5}}
- if(E.sharp){const b=blur(d);for(let i=0;i<d.length;i+=4)for(let c=0;c<3;c++)d[i+c]=d[i+c]+.7*(d[i+c]-b[i+c])}
+  if(hi-lo>40){const k=Math.min(1.25,245/(hi-lo));if(k>1.03)for(let i=0;i<d.length;i+=4)for(let c=0;c<3;c++)d[i+c]=(d[i+c]-lo)*k+lo*.5}}
+ if(E.sharp){const b=blur(d);for(let i=0;i<d.length;i+=4)for(let c=0;c<3;c++)d[i+c]=d[i+c]+.4*(d[i+c]-b[i+c])}
  cx.putImageData(im,0,0)}
 
 async function analyze(rec){
@@ -421,20 +424,21 @@ async function analyze(rec){
  for(const s of seeds){const o=s.l*9;let tot=0;for(let q=1;q<9;q++)tot+=cnt[o+q];tot=tot||1;s.f=[0];for(let q=1;q<9;q++)s.f.push(cnt[o+q]/tot);s.thin=thinA[s.l]/tot*100;s.blob=blobA[s.l]/tot*100;
   s.rel=s.area/medA;s.mass=s.area**1.5;s.att=false;const F=s.f.map(v=>v*100);
   if(s.border||s.len>3.5*Math.max(1,s.wid)||(Math.hypot(s.mA,s.mB)<Math.max(6,Cr*.25)&&s.mL>Lr+4&&s.mL>80&&s.area>1.4*medA))s.cls='borda';
+  else if(s.rel>1.4&&F[8]+F[5]>=45)s.cls='borda';
   else if((s.rel>S.clu&&s.sol<.92)||s.rel>2.6){s.cls='aglomerado';s.est=Math.max(2,Math.round(s.rel))}
   else if(s.rel<S.frag)s.cls='fragmento';
   else{const c=colorClass(F,s.thin,s.blob,T);if(c!=='normal')s.cls=c;else if(s.rel<S.part)s.cls='partido';else if(s.sol<S.sol)s.cls='quebrado';else{s.cls='normal';s.att=F[2]+F[3]+F[4]+F[5]+F[6]+F[7]>=T.att}}}
  /* recorte de cada semente: foto e mapa de cores */
  {const Z=96,tc=document.createElement('canvas');tc.width=tc.height=Z;const tx=tc.getContext('2d');const id=cx.getImageData(0,0,w,h).data;
   for(const s of seeds){if(s.cls==='borda')continue;const side=Math.max(s.x1-s.x0+1,s.y1-s.y0+1)*1.2,ox=s.x-side/2,oy=s.y-side/2;
-   tx.fillStyle='#1a1d22';tx.fillRect(0,0,Z,Z);tx.drawImage(cv,ox,oy,side,side,0,0,Z,Z);s.img=tc.toDataURL('image/jpeg',.82);
+   tx.fillStyle='#1a1d22';tx.fillRect(0,0,Z,Z);tx.drawImage(raw,ox,oy,side,side,0,0,Z,Z);s.img=tc.toDataURL('image/jpeg',.82);
    const o=tx.createImageData(Z,Z),od=o.data;for(let yy=0;yy<Z;yy++)for(let xx=0;xx<Z;xx++){const X=Math.floor(ox+(xx+.5)*side/Z),Y=Math.floor(oy+(yy+.5)*side/Z),j=(yy*Z+xx)*4;let r=26,g=29,b=34;
     if(X>=0&&Y>=0&&X<w&&Y<h){const i=Y*w+X;if(lab[i]===s.l){const q=cls[i];if(q){const c=PX[q];r=c[0];g=c[1];b=c[2]}else{r=id[i*4]*.45;g=id[i*4+1]*.45;b=id[i*4+2]*.45}}}
     od[j]=r;od[j+1]=g;od[j+2]=b;od[j+3]=255}
    tx.putImageData(o,0,0);s.cmap=tc.toDataURL('image/png')}}
  const rh=Math.sqrt(medA)*1.3;seeds.sort((a,b)=>Math.floor(a.y/rh)-Math.floor(b.y/rh)||a.x-b.x);seeds.forEach((s,i)=>s.n=i+1);
  Object.assign(rec,{w,h,ow,k,seeds,medA,ref,bg,t});
- if(!rec.thumb){const tc=document.createElement('canvas');tc.width=260;tc.height=Math.round(260*h/w);tc.getContext('2d').drawImage(cv,0,0,tc.width,tc.height);rec.thumb=tc.toDataURL('image/jpeg',.7)}
+ if(!rec.thumb){const tc=document.createElement('canvas');tc.width=260;tc.height=Math.round(260*h/w);tc.getContext('2d').drawImage(raw,0,0,tc.width,tc.height);rec.thumb=tc.toDataURL('image/jpeg',.7)}
  return{w,h,cv,raw,lab,cls,m,L,A,B,inr}}
 
 /* ---------- escala e contagem ---------- */
@@ -499,7 +503,7 @@ function mapSide(){const r=IMGS[cur];$('#mapname').textContent=r?`Foto ${cur+1} 
 
 /* ---------- ficha da semente ---------- */
 function detail(s){const rec=IMGS[cur],sc=scaleOf(rec),u=sc?'mm':'px',k=sc||1;$('#det').hidden=false;
- const cc=$('#crop'),x=cc.getContext('2d'),side=Math.max(s.x1-s.x0+1,s.y1-s.y0+1)*1.25;x.fillStyle='#1a1d22';x.fillRect(0,0,150,150);x.drawImage(CACHE.cv,s.x-side/2,s.y-side/2,side,side,0,0,150,150);
+ const cc=$('#crop'),x=cc.getContext('2d'),side=Math.max(s.x1-s.x0+1,s.y1-s.y0+1)*1.25;x.fillStyle='#1a1d22';x.fillRect(0,0,150,150);x.drawImage(CACHE.raw||CACHE.cv,s.x-side/2,s.y-side/2,side,side,0,0,150,150);
  const fr=s.f.slice(1).map((v,i)=>({n:PXN[i+1],v:v*100,c:'rgb('+PX[i+1].join(',')+')'})).filter(r=>r.v>=.5).sort((a,b)=>b.v-a.v);
  fr.push({n:'Em estrias (linhas finas)',v:s.thin,c:CL.estriada[1]},{n:'Em manchas',v:s.blob,c:CL.manchado[1]});
  $('#dett1').innerHTML=`<h3>${s.cls==='aglomerado'?'Grupo encostado':'Semente nº '+s.n}</h3><p style="margin:0 0 4px"><span class="sw" style="background:${CL[s.cls][1]}"></span><b>${CL[s.cls][0]}</b></p>${s.att?'<p class="sm" style="margin:0 0 4px"><b>Atenção:</b> área alterada abaixo do limite de defeito.</p>':''}<p class="sm num" style="margin:0">${f2(s.len*k)} × ${f2(s.wid*k)} ${u}<br>área ${sc?f2(s.area*k*k)+' mm²':Math.round(s.area)+' px'} · ${f2(s.rel)}× mediana<br>solidez ${f2(s.sol)}</p>`;

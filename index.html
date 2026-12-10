@@ -280,22 +280,22 @@ const PXN=['','Normal','Esverdeado','Ardido','Queimado','Mofado','Púrpura','Ver
 const MAT={soja:{n:'Soja',norma:'IN 11/2007',pen:[[7,'7,0 mm'],[6.5,'6,5 mm'],[6,'6,0 mm'],[5.5,'5,5 mm']]},milho:{n:'Milho',norma:'IN 60/2011',pen:[[24*25.4/64,'24/64" (9,5 mm)'],[22*25.4/64,'22/64" (8,7 mm)'],[20*25.4/64,'20/64" (7,9 mm)'],[18*25.4/64,'18/64" (7,1 mm)']]}};
 const STD={soja:{g2:{n:'Grupo II · Padrão Básico',arq:4,q:1,mof:6,av:8,verde:8,part:30,mei:1},g1t1:{n:'Grupo I · Tipo 1',arq:1,q:.3,mof:.5,av:4,verde:2,part:8,mei:1},g1t2:{n:'Grupo I · Tipo 2',arq:2,q:1,mof:1.5,av:6,verde:4,part:15,mei:1}},
  milho:{m1:{n:'Tipo 1',arq:1,av:6,part:3,mei:1},m2:{n:'Tipo 2',arq:2,av:10,part:4,mei:1.5},m3:{n:'Tipo 3',arq:3,av:15,part:5,mei:2}}};
-const PKEYS=['res','minT','shadow','sens','tq','ta','tm','tv','tp','tr','tb','te','ts','att','frag','part','sol','clu','std'];
-const DEF={res:1400,minT:10,shadow:1,sens:1,tq:20,ta:25,tm:25,tv:30,tp:15,tr:40,tb:60,te:5,ts:8,att:10,frag:.3,part:.65,sol:.88,clu:1.75,std:'g2',fieldmm:0,prof:'',expected:0,mat:'soja',rec:'soja-com',enh:{bg:1,cont:1,sharp:1,noise:0}};
+const PKEYS=['res','minT','shadow','sens','arc','split','tq','ta','tm','tv','tp','tr','tb','te','ts','att','frag','part','sol','clu','std'];
+const DEF={res:1400,minT:10,shadow:1,sens:1,arc:1.5,split:1,tq:20,ta:25,tm:25,tv:30,tp:15,tr:40,tb:60,te:5,ts:8,att:10,frag:.3,part:.65,sol:.88,clu:1.75,std:'g2',fieldmm:0,prof:'',expected:0,mat:'soja',rec:'soja-com',enh:{bg:1,cont:1,sharp:1,noise:0}};
 /* receitas-modelo: pontos de partida, ajuste ao seu laboratório */
-const RBASE={res:1400,minT:10,shadow:1,frag:.3,clu:1.75};
+const RBASE={res:1400,minT:10,shadow:1,frag:.3,clu:1.75,arc:1.5,split:1};
 const MODELOS=[
  {id:'soja-com',mat:'soja',n:'Soja · Grão comercial',d:'Limites padrão de cor; enquadra no Grupo II da IN 11.',p:{sens:1,tq:20,ta:25,tm:25,tv:30,tp:15,tr:40,tb:60,te:5,ts:8,att:10,part:.65,sol:.88,std:'g2'}},
  {id:'soja-sem',mat:'soja',n:'Soja · Semente (rigorosa)',d:'Mais sensível a qualquer alteração de cor, estria ou mancha; enquadra no Grupo I Tipo 1.',p:{sens:1.2,tq:10,ta:15,tm:15,tv:20,tp:10,tr:30,tb:50,te:3,ts:5,att:6,part:.7,sol:.9,std:'g1t1'}},
  {id:'soja-tri',mat:'soja',n:'Soja · Triagem rápida',d:'Só marca defeitos evidentes; bom para lotes grandes e fotos com luz irregular.',p:{sens:.85,tq:25,ta:35,tm:35,tv:40,tp:20,tr:50,tb:70,te:8,ts:12,att:15,part:.6,sol:.86,std:'g2'}},
- {id:'milho-com',mat:'milho',n:'Milho · Grão comercial',d:'Tolera a ponta escura e a coroa clara do grão; enquadra no Tipo 1 da IN 60.',p:{sens:.9,tq:20,ta:30,tm:30,tv:35,tp:20,tr:50,tb:70,te:6,ts:12,att:20,part:.6,sol:.85,std:'m1'}},
- {id:'milho-sem',mat:'milho',n:'Milho · Semente (rigorosa)',d:'Mais sensível a ardido, gessado (muito branco), estria e mancha.',p:{sens:1.1,tq:12,ta:20,tm:20,tv:25,tp:12,tr:40,tb:60,te:4,ts:8,att:12,part:.7,sol:.88,std:'m1'}},
- {id:'milho-tri',mat:'milho',n:'Milho · Triagem rápida',d:'Só marca defeitos evidentes; enquadra no Tipo 2.',p:{sens:.8,tq:30,ta:40,tm:40,tv:45,tp:25,tr:60,tb:80,te:10,ts:16,att:25,part:.55,sol:.84,std:'m2'}}];
+ {id:'milho-com',mat:'milho',n:'Milho · Grão comercial',d:'Tolera a ponta escura e a coroa clara do grão; enquadra no Tipo 1 da IN 60.',p:{arc:.82,sens:.9,tq:20,ta:30,tm:30,tv:35,tp:20,tr:50,tb:70,te:6,ts:12,att:20,part:.6,sol:.85,std:'m1'}},
+ {id:'milho-sem',mat:'milho',n:'Milho · Semente (rigorosa)',d:'Mais sensível a ardido, gessado (muito branco), estria e mancha.',p:{arc:.82,sens:1.1,tq:12,ta:20,tm:20,tv:25,tp:12,tr:40,tb:60,te:4,ts:8,att:12,part:.7,sol:.88,std:'m1'}},
+ {id:'milho-tri',mat:'milho',n:'Milho · Triagem rápida',d:'Só marca defeitos evidentes; enquadra no Tipo 2.',p:{arc:.82,sens:.8,tq:30,ta:40,tm:40,tv:45,tp:25,tr:60,tb:80,te:10,ts:16,att:25,part:.55,sol:.84,std:'m2'}}];
 let MYREC=[];try{MYREC=JSON.parse(localStorage.getItem('sem-rec')||'[]')||[]}catch(e){}
 const saveRec=()=>{try{localStorage.setItem('sem-rec',JSON.stringify(MYREC))}catch(e){}};
 const allRec=()=>MODELOS.concat(MYREC);const recById=id=>allRec().find(r=>r.id===id);
 const stdOf=()=>STD[S.mat]||STD.soja;
-const CFG=[['res','Resolução de análise (px)',[1000,1400,2000]],['sens','Sensibilidade de cor (0,5–2)',0.1],['minT','Contraste mínimo do fundo (ΔE)',1],['shadow','Remover sombras',[1,0]],['tq','Queimada: % mínima da área',1],['ta','Ardida: % mínima da área',1],['tm','Mofada: % mínima da área',1],['tv','Esverdeada: % mínima da área',1],['tr','Vermelha: % mínima da área',1],['tb','Muito branca: % mínima da área',1],['te','Estriada: % mínima em linhas finas',1],['ts','Manchada: % mínima em manchas',1],['tp','Manchada por púrpura: % mínima',1],['att','Normal com atenção a partir de (%)',1],['frag','Fragmento: área < × mediana',0.05],['part','Partida: área < × mediana',0.05],['sol','Quebrada: solidez <',0.01],['clu','Aglomerado: área > × mediana',0.05]];
+const CFG=[['res','Resolução de análise (px)',[1000,1400,2000]],['sens','Sensibilidade de cor (0,5–2)',0.1],['minT','Contraste mínimo do fundo (ΔE)',1],['shadow','Remover sombras',[1,0]],['split','Separar sementes encostadas',[1,0]],['arc','Ardido: croma máx. em relação à cor sadia',0.05],['tq','Queimada: % mínima da área',1],['ta','Ardida: % mínima da área',1],['tm','Mofada: % mínima da área',1],['tv','Esverdeada: % mínima da área',1],['tr','Vermelha: % mínima da área',1],['tb','Muito branca: % mínima da área',1],['te','Estriada: % mínima em linhas finas',1],['ts','Manchada: % mínima em manchas',1],['tp','Manchada por púrpura: % mínima',1],['att','Normal com atenção a partir de (%)',1],['frag','Fragmento: área < × mediana',0.05],['part','Partida: área < × mediana',0.05],['sol','Quebrada: solidez <',0.01],['clu','Aglomerado: área > × mediana',0.05]];
 let S=Object.assign({},DEF);try{Object.assign(S,JSON.parse(localStorage.getItem('sem-cfg')||'{}'))}catch(e){}
 function applyRec(id){const r=recById(id)||MODELOS[0];S.rec=r.id;S.mat=r.mat;try{localStorage.setItem('sem-last-'+r.mat,r.id)}catch(e){}Object.assign(S,RBASE,r.p);if(!stdOf()[S.std])S.std=Object.keys(stdOf())[0]}
 if(!S.enh||typeof S.enh!=='object')S.enh=Object.assign({},DEF.enh);
@@ -379,11 +379,13 @@ async function analyze(rec){
  const bg=b0.length?[median(b0),median(b1),median(b2)]:[mL,mA,mB];const hist=new Float64Array(256);
  const noise=median(b0.map((v,i)=>Math.hypot(v-bg[0],b1[i]-bg[1],b2[i]-bg[2])));
  for(let i=0;i<n;i++)hist[Math.min(255,Math.hypot(L[i]-bg[0],A[i]-bg[1],B[i]-bg[2])*2|0)]++;
- const t=Math.max(S.minT,Math.min(otsu(hist,n)/2,noise*4+8));let m=new Uint8Array(n);
+ const t=Math.max(S.minT,Math.min(otsu(hist,n)/2,noise*4+8)),tw=Math.max(S.minT*.6,t*.6,noise*2.5+3);let m=new Uint8Array(n);const wk=new Uint8Array(n);
  const bgC=Math.hypot(bg[1],bg[2]),bgH=Math.atan2(bg[2],bg[1]);
- for(let i=0;i<n;i++){const dl=L[i]-bg[0],dab=Math.hypot(A[i]-bg[1],B[i]-bg[2]);if(Math.hypot(dl,dab)>t){
+ for(let i=0;i<n;i++){const dl=L[i]-bg[0],dab=Math.hypot(A[i]-bg[1],B[i]-bg[2]),de=Math.hypot(dl,dab);if(de>tw){
   if(S.shadow&&dl<0){if(bgC<8){if(dab<7&&dl>-30)continue}else{const C=Math.hypot(A[i],B[i]);let dh=Math.abs(Math.atan2(B[i],A[i])-bgH);if(dh>Math.PI)dh=2*Math.PI-dh;if(dh<.3&&C>bgC*.3&&C<bgC*1.15)continue}}
-  m[i]=1}}
+  if(de>t)m[i]=1;else wk[i]=1}}
+ /* histerese: bordas e pontas mais claras da semente, ligadas a ela, também entram */
+ {const st2=new Int32Array(n);let sp=0;for(let i=0;i<n;i++)if(m[i])st2[sp++]=i;while(sp){const i=st2[--sp],x=i%w;for(const j of [x>0?i-1:-1,x<w-1?i+1:-1,i-w,i+w])if(j>=0&&j<n&&wk[j]&&!m[j]){m[j]=1;st2[sp++]=j}}}
  m=dilate(erode(m,w,h),w,h);fillHoles(m,w,h);
  /* componentes */
  const lab=new Int32Array(n),st=new Int32Array(n),C=[];let nl=0;
@@ -391,7 +393,33 @@ async function analyze(rec){
   while(sp){const i=st[--sp],x=i%w,y=(i-x)/w;c.a++;c.sx+=x;c.sy+=y;c.sxx+=x*x;c.syy+=y*y;c.sxy+=x*y;if(x<c.x0)c.x0=x;if(x>c.x1)c.x1=x;if(y<c.y0)c.y0=y;if(y>c.y1)c.y1=y;
    if(x>0&&m[i-1]&&!lab[i-1]){lab[i-1]=nl;st[sp++]=i-1}if(x<w-1&&m[i+1]&&!lab[i+1]){lab[i+1]=nl;st[sp++]=i+1}if(y>0&&m[i-w]&&!lab[i-w]){lab[i-w]=nl;st[sp++]=i-w}if(y<h-1&&m[i+w]&&!lab[i+w]){lab[i+w]=nl;st[sp++]=i+w}}
   C.push(c)}
- const minA=Math.max(25,n*2e-5),K=new Uint8Array(nl+1);for(const c of C)if(c.a>=minA)K[c.l]=1;
+ let minA=Math.max(25,n*2e-5);
+ /* separa sementes encostadas: centros pela distância à borda e divisão pelo centro mais próximo */
+ if(S.split){const big=C.filter(c=>c.a>=minA&&!(c.x0<=2||c.y0<=2||c.x1>=w-3||c.y1>=h-3)),mA0=median(big.map(c=>c.a));
+  if(mA0>0){const R0=Math.sqrt(mA0),nc=[];for(const c of C){const bd=c.x0<=2||c.y0<=2||c.x1>=w-3||c.y1>=h-3;if(c.a<(bd?.6:1.6)*mA0||c.a>12*mA0){nc.push(c);continue}
+   const bw=c.x1-c.x0+1,bh=c.y1-c.y0+1,D=new Float32Array(bw*bh);for(let y=0;y<bh;y++)for(let x=0;x<bw;x++)D[y*bw+x]=lab[(y+c.y0)*w+x+c.x0]===c.l?1e9:0;
+   for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){const i=y*bw+x;if(!D[i])continue;let v=D[i];if(x>0)v=Math.min(v,D[i-1]+1);else v=Math.min(v,1);if(y>0)v=Math.min(v,D[i-bw]+1);else v=Math.min(v,1);if(x>0&&y>0)v=Math.min(v,D[i-bw-1]+1.414);if(x<bw-1&&y>0)v=Math.min(v,D[i-bw+1]+1.414);D[i]=v}
+   for(let y=bh-1;y>=0;y--)for(let x=bw-1;x>=0;x--){const i=y*bw+x;if(!D[i])continue;let v=D[i];if(x<bw-1)v=Math.min(v,D[i+1]+1);else v=Math.min(v,1);if(y<bh-1)v=Math.min(v,D[i+bw]+1);else v=Math.min(v,1);if(x<bw-1&&y<bh-1)v=Math.min(v,D[i+bw+1]+1.414);if(x>0&&y<bh-1)v=Math.min(v,D[i+bw-1]+1.414);D[i]=v}
+   let mx=0;for(const v of D)if(v>mx)mx=v;if(mx<R0*.25){nc.push(c);continue}
+   if(bd){/* objeto tocando a borda: abertura pela distância separa a semente inteira das pontas cortadas */
+    const r=Math.max(2,R0*.12),Q=new Int32Array(bw*bh).fill(-1);let nq=0;const cores=[];
+    for(let i=0;i<bw*bh;i++){if(D[i]<r||Q[i]>=0)continue;const st3=[i];Q[i]=nq;let tb=false,cnt2=0;while(st3.length){const j=st3.pop(),x=j%bw,y=(j-x)/bw;cnt2++;const X=x+c.x0,Y=y+c.y0;if(X<=2+r||Y<=2+r||X>=w-3-r||Y>=h-3-r)tb=true;
+      for(const k3 of [x>0?j-1:-1,x<bw-1?j+1:-1,y>0?j-bw:-1,y<bh-1?j+bw:-1])if(k3>=0&&D[k3]>=r&&Q[k3]<0){Q[k3]=nq;st3.push(k3)}}cores.push({tb,cnt2});nq++}
+    if(!cores.some(q=>!q.tb)||nq<1){nc.push(c);continue}
+    /* cresce cada núcleo de volta até r+1 pixels */
+    let fr=[];for(let i=0;i<bw*bh;i++)if(Q[i]>=0)fr.push(i);for(let step=0;step<Math.ceil(r)+1;step++){const nf=[];for(const j of fr){const x=j%bw,y=(j-x)/bw;for(const k3 of [x>0?j-1:-1,x<bw-1?j+1:-1,y>0?j-bw:-1,y<bh-1?j+bw:-1])if(k3>=0&&D[k3]>0&&Q[k3]<0){Q[k3]=Q[j];nf.push(k3)}}fr=nf}
+    const parts=[];for(let q=0;q<=nq;q++)parts.push({l:0,a:0,sx:0,sy:0,sxx:0,syy:0,sxy:0,x0:w,y0:h,x1:0,y1:0});parts[0].l=c.l;
+    for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){const i=y*bw+x;if(!D[i])continue;const q=Q[i]>=0?Q[i]:nq,pc2=parts[q];if(!pc2.l)pc2.l=++nl;const X=x+c.x0,Y=y+c.y0;lab[Y*w+X]=pc2.l;pc2.a++;pc2.sx+=X;pc2.sy+=Y;pc2.sxx+=X*X;pc2.syy+=Y*Y;pc2.sxy+=X*Y;if(X<pc2.x0)pc2.x0=X;if(X>pc2.x1)pc2.x1=X;if(Y<pc2.y0)pc2.y0=Y;if(Y>pc2.y1)pc2.y1=Y}
+    for(const pc2 of parts)if(pc2.a)nc.push(pc2);continue}const rr2=Math.max(3,Math.round(R0*.2)),cand=[];
+   for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){const v=D[y*bw+x];if(v<mx*.5)continue;let pk=true;for(let dy=-rr2;dy<=rr2&&pk;dy+=2)for(let dx=-rr2;dx<=rr2;dx+=2){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=bw||yy>=bh)continue;if(D[yy*bw+xx]>v){pk=false;break}}if(pk)cand.push([x,y,v])}
+   cand.sort((a,b)=>b[2]-a[2]);const mk=[];for(const p of cand)if(p[2]>=R0*.2&&mk.every(q=>Math.hypot(q[0]-p[0],q[1]-p[1])>R0*.55))mk.push(p);
+   if(mk.length<2){nc.push(c);continue}
+   const parts=mk.map((p,ix)=>({l:ix?++nl:c.l,a:0,sx:0,sy:0,sxx:0,syy:0,sxy:0,x0:w,y0:h,x1:0,y1:0}));
+   for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){if(!D[y*bw+x])continue;let bi=0,bd=1e18;for(let k2=0;k2<mk.length;k2++){const d2=(mk[k2][0]-x)**2+(mk[k2][1]-y)**2-(mk[k2][2]**2)*.5;if(d2<bd){bd=d2;bi=k2}}
+    const X=x+c.x0,Y=y+c.y0,pc2=parts[bi];lab[Y*w+X]=pc2.l;pc2.a++;pc2.sx+=X;pc2.sy+=Y;pc2.sxx+=X*X;pc2.syy+=Y*Y;pc2.sxy+=X*Y;if(X<pc2.x0)pc2.x0=X;if(X>pc2.x1)pc2.x1=X;if(Y<pc2.y0)pc2.y0=Y;if(Y>pc2.y1)pc2.y1=Y}
+   for(const pc2 of parts)nc.push(pc2)}
+   C.length=0;C.push(...nc)}}
+ const K=new Uint8Array(nl+1);for(const c of C)if(c.a>=minA)K[c.l]=1;
  const P=new Float64Array(nl+1),BP=[],sL=new Float64Array(nl+1),sA=new Float64Array(nl+1),sB=new Float64Array(nl+1),ni=new Float64Array(nl+1),inr=new Uint8Array(n);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,l=lab[i];if(!l||!K[l])continue;
   if(x==0||y==0||x==w-1||y==h-1||lab[i-1]!==l||lab[i+1]!==l||lab[i-w]!==l||lab[i+w]!==l){P[l]++;(BP[l]||(BP[l]=[])).push(x,y)}else{inr[i]=1;sL[l]+=L[i];sA[l]+=A[i];sB[l]+=B[i];ni[l]++}}
@@ -408,22 +436,22 @@ async function analyze(rec){
   if(rim){for(const sd of seeds){let c=0;for(let y=sd.y0;y<=sd.y1;y++)for(let x=sd.x0;x<=sd.x1;x++)if(cu[y*w+x]&&lab[y*w+x]===sd.l)c++;if(c<15)for(let y=sd.y0;y<=sd.y1;y++)for(let x=sd.x0;x<=sd.x1;x++){const i=y*w+x;if(inr[i]&&lab[i]===sd.l)cu[i]=1}}inr.set(cu)}}
  const PR=active(),G=PR?buildG(PR):null,T=thr();
  const cls=new Uint8Array(n),cnt=new Float64Array((nl+1)*9);
- for(let i=0;i<n;i++){if(!inr[i])continue;const Lv=L[i],a=A[i],b=B[i],Cv=Math.hypot(a,b);let hh=Math.atan2(b,a)*180/Math.PI;if(hh<0)hh+=360;const dL=Lv-Lr;let dh=hh-hr;if(dh>180)dh-=360;if(dh<-180)dh+=360;let q;
+ for(let i=0;i<n;i++){const li=lab[i];if(!li||!K[li])continue;const Lv=L[i],a=A[i],b=B[i],Cv=Math.hypot(a,b);let hh=Math.atan2(b,a)*180/Math.PI;if(hh<0)hh+=360;const dL=Lv-Lr;let dh=hh-hr;if(dh>180)dh-=360;if(dh<-180)dh+=360;let q;
   if(G)q=Lv<12?4:classify(dL,a-ar,b-br,G);
   else if(Lv<22||dL<-52/sn)q=4;
-  else if(dh>12/sn&&a<ar-2&&Cv>5)q=2;
+  else if(dh>12/sn&&a<Math.min(ar-2,-3)&&Cv>5)q=2;
   else if((hh>345||hh<48)&&Cv>Math.max(25,Cr*.75)&&a>ar+15/sn&&dL>-58)q=7;
   else if(Cv>6&&(hh>290||hh<15)&&a>ar+6/sn)q=6;
-  else if(dL<-16/sn||(dh<-14/sn&&a>ar+5/sn&&dL<-6))q=3;
+  else if(Cv<Cr*S.arc&&(dL<-16/sn||(dh<-14/sn&&a>ar+5/sn&&dL<-6)))q=3;
   else if(Cv<Cr*Math.min(.8,.42*sn)&&dL>4)q=8;
   else if(Cv<Cr*Math.min(.85,.48*sn)&&dL>-24)q=5;
   else q=1;
-  cls[i]=q;cnt[lab[i]*9+q]++}
+  cls[i]=q;if(inr[i])cnt[li*9+q]++}
  /* textura: pixel alterado (ardido, queimado, púrpura, vermelho) em linha fina = estria; agrupado = mancha */
  const alt=new Uint8Array(n);for(let i=0;i<n;i++){const q=cls[i];if(q===3||q===4||q===6||q===7)alt[i]=1}
  const W1=w+1,II=new Int32Array(W1*(h+1));for(let y=0;y<h;y++){let rs=0;for(let x=0;x<w;x++){rs+=alt[y*w+x];II[(y+1)*W1+x+1]=II[y*W1+x+1]+rs}}
  const rr=Math.max(3,Math.round(Math.sqrt(medA)*.07)),thinA=new Float64Array(nl+1),blobA=new Float64Array(nl+1);
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!alt[i])continue;const xa=Math.max(0,x-rr),xb=Math.min(w,x+rr+1),ya=Math.max(0,y-rr),yb=Math.min(h,y+rr+1);const s2=II[yb*W1+xb]-II[ya*W1+xb]-II[yb*W1+xa]+II[ya*W1+xa];if(s2/((xb-xa)*(yb-ya))<.4)thinA[lab[i]]++;else blobA[lab[i]]++}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!alt[i])continue;const xa=Math.max(0,x-rr),xb=Math.min(w,x+rr+1),ya=Math.max(0,y-rr),yb=Math.min(h,y+rr+1);const s2=II[yb*W1+xb]-II[ya*W1+xb]-II[yb*W1+xa]+II[ya*W1+xa];if(!inr[i])continue;if(s2/((xb-xa)*(yb-ya))<.4)thinA[lab[i]]++;else blobA[lab[i]]++}
  for(const s of seeds){const o=s.l*9;let tot=0;for(let q=1;q<9;q++)tot+=cnt[o+q];tot=tot||1;s.f=[0];for(let q=1;q<9;q++)s.f.push(cnt[o+q]/tot);s.thin=thinA[s.l]/tot*100;s.blob=blobA[s.l]/tot*100;
   s.rel=s.area/medA;s.mass=s.area**1.5;s.att=false;const F=s.f.map(v=>v*100);
   if(s.border||s.len>3.5*Math.max(1,s.wid)||(Math.hypot(s.mA,s.mB)<Math.max(6,Cr*.25)&&s.mL>Lr+4&&s.mL>80&&s.area>1.4*medA))s.cls='borda';

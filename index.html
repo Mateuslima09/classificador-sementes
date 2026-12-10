@@ -4,169 +4,213 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Classificador de sementes por imagem</title>
-<meta name="claude:search" content="Ferramenta que analisa fotos de amostras de sementes: separa cada grão, mede comprimento e largura e classifica pela cor em normal, ardido, queimado, mofado, esverdeado, manchado, partido ou quebrado. Mostra um mapa colorido da amostra, mapa de cor por pixel, tabela por semente, distribuição por peneira e enquadramento na IN 11/2007 da soja. Parecido com um classificador de grãos de laboratório ou um contador de sementes por imagem.">
+<meta name="claude:search" content="App que analisa fotos de amostras de sementes: separa cada grão, conta, mede e classifica pela cor e pela textura em normal, ardida, queimada, mofada, esverdeada, vermelha, muito branca, estriada, manchada, partida ou quebrada. Telas de fotos, mapa da amostra, resultado com enquadramento na IN 11/2007 da soja, gráficos de composição, tamanho e cor, e ferramentas de calibração. Parecido com um classificador de grãos de laboratório.">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Literata:opsz,wght@7..72,600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: laudo de laboratório de análise de sementes — preciso, calmo, técnico
-   IDEA: a bandeja de classificação com a ficha de análise ao lado
-   PICTURE: o mapa da amostra — cada semente contornada e numerada na cor do seu defeito
+   IDEA: a bancada de classificação dividida em estações: fotos, mapa, resultado, gráficos, ferramentas
+   PICTURE: o mapa da amostra — cada semente contornada e numerada na cor da sua classe
    COLOUR and TYPE: branco de laboratório, tinta #10131a, azul-prussiano; cores de classe semânticas; Literata + Inter
-   LAYOUT: envio no topo; mapa grande e ficha ao lado; tamanho, tabela, laudo e ajustes abaixo */
+   LAYOUT: barra de abas (topo no computador, rodapé no celular); uma tela por vez */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8ebf0);--mut:light-dark(#5b6472,#9aa3b2);--line:light-dark(#e1e5ea,#272d37);--card:light-dark(#f5f7f9,#161a21);--pr:light-dark(#0b4f8a,#76b4ff);--bad:light-dark(#b3101c,#ff7a82);--ok:light-dark(#17703a,#63d690)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Literata,Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
-h1{font-size:clamp(28px,4.4vw,46px)}h2{font-size:clamp(22px,2.6vw,30px);margin-bottom:14px}h3{font-size:19px;margin-bottom:8px}
-.band{padding:clamp(20px,3.2vw,44px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}.alt{background:var(--card)}
-.mut{color:var(--mut)}.pw{display:none!important}body.top .pw:not([hidden]){display:inline-flex!important}
-.bnav{display:none}
-@media(max-width:900px){.bnav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around}.bnav a{flex:1;min-height:48px;display:grid;place-items:center;color:var(--ink);text-decoration:none;font-weight:600;font-size:13.5px;border-radius:10px}.bnav a:active{background:var(--card)}body{padding-bottom:76px}html{scroll-padding-top:8px}}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}.sm{font-size:13.5px}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
-button,select,input{font:inherit;font-size:16px;color:inherit}
-.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+h1{font-size:clamp(28px,4.4vw,44px)}h2{font-size:clamp(22px,2.6vw,30px);margin-bottom:14px}h3{font-size:19px;margin-bottom:8px}
+.band{padding:clamp(18px,3vw,40px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.mut{color:var(--mut)}.sm{font-size:13.5px}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pw{display:none!important}body.top .pw:not([hidden]){display:inline-flex!important}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
 .btn.p{background:var(--pr);border-color:var(--pr);color:light-dark(#fff,#08121d)}.btn:disabled{opacity:.5}
 input,select{min-height:44px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+textarea{width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
 :focus-visible{outline:3px solid var(--pr);outline-offset:2px}
-.fig{position:relative;min-height:220px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,2.4vw,28px);align-items:start}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.r{text-align:right}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.25)}
+.bars{display:grid;gap:7px}.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:14px}.bar .t{grid-column:1/-1;height:7px;border-radius:4px;background:var(--line);overflow:hidden}.bar .t i{display:block;height:100%}
+.bad{color:var(--bad);font-weight:700}.good{color:var(--ok);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chips button{min-height:40px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px}.chips button[aria-pressed=true]{border:2px solid var(--ink);font-weight:700}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.scr[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(16px,3vw,40px);align-items:center}
-.drop{display:grid;gap:10px;place-items:center;text-align:center;border:2px dashed var(--pr);border-radius:16px;padding:26px 18px;cursor:pointer;background:light-dark(#f2f7fc,#121a25)}
-.drop.on{background:light-dark(#e3effa,#16263a)}.drop b{font-size:18px}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-#prog{min-height:24px}.thumbs{display:flex;gap:10px;overflow-x:auto;padding:12px 0 4px}
-.th{flex:none;width:118px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:4px;cursor:pointer;text-align:left;position:relative}
-.th.on{border-color:var(--pr)}.th img{width:100%;height:74px;object-fit:cover;border-radius:6px;display:block}
-.th span{display:block;font-size:12.5px;line-height:1.3;padding:3px 2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.th .x{position:absolute;top:2px;right:2px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:28px;cursor:pointer}
-@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}.drop{padding:18px 14px}}
-@media(max-width:600px){.intro{display:none}h1{margin-bottom:12px}header.band{padding-top:16px}.top .row .btn{flex:1 1 140px;padding:8px 10px}.drop{gap:6px}}
+.bar0{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar0 .in{max-width:1240px;margin:0 auto;padding:8px max(4vw,16px);display:flex;align-items:center;gap:16px;justify-content:space-between}
+.brand{font-family:Literata,Georgia,serif;font-weight:600;font-size:18px;white-space:nowrap}
+.nav{display:flex;gap:4px}.nav a{min-height:44px;display:flex;align-items:center;gap:7px;padding:6px 14px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.nav a[aria-current=page]{background:var(--ink);color:var(--bg)}.nav svg{width:20px;height:20px;flex:none}
+#status{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:900px){.bar0 .nav{display:none}.bnav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--bg);border-top:1px solid var(--line);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}.bnav a{flex:1 1 0;overflow:hidden;white-space:nowrap;flex-direction:column;gap:2px;justify-content:center;padding:4px 2px;font-size:12px;min-height:54px}body{padding-bottom:76px}}
+@media(min-width:901px){.bnav{display:none}}
+@media(max-width:900px){.bnav a{min-width:0!important;padding:4px 0!important;font-size:11.5px!important;letter-spacing:-.1px}.bnav{width:100%;max-width:100vw}}
 </style>
-<header class="band" id="top"><div class="wrap top">
- <div>
-  <h1>Classificador de sementes por imagem</h1>
-  <p class="mut intro" style="max-width:60ch">Envie fotos da amostra. Cada semente é separada, medida e classificada pela cor: ardida, queimada, mofada, esverdeada, manchada, partida ou quebrada. O resultado sai como mapa da amostra, ficha por semente e enquadramento na IN 11/2007 (soja).</p>
- </div>
- <div>
-  <label class="drop" id="drop" for="file">
-   <b>Escolher fotos da amostra</b>
-   <span class="sm mut">Galeria, arquivos ou Google Drive · várias fotos de uma vez · JPG ou PNG</span>
-   <span class="btn p" aria-hidden="true">Selecionar imagens</span>
-  </label>
-  <input id="file" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
-  <input id="cam" type="file" accept="image/*" capture="environment" hidden>
-  <div class="row" style="margin-top:10px"><label class="btn" for="cam">Tirar foto agora</label><button class="btn" id="demo">Demonstração</button><button class="btn p pw" id="inst" hidden>Instalar app</button></div>
-  <p id="iostip" class="sm mut" hidden style="margin:8px 0 0">Para instalar no iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início”.</p>
-  <p id="prog" class="sm mut" role="status" style="margin:8px 0 0"></p>
- </div>
-</div>
-<div class="wrap"><div class="thumbs" id="thumbs"></div></div>
-</header>
+<header class="bar0"><div class="in"><span class="brand">Classificador de sementes</span><span id="status" role="status"></span>
+<nav class="nav" aria-label="Telas" id="nav1"></nav></div></header>
 
+<!-- ============ TELA FOTOS ============ -->
 <style>
-.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(16px,2.5vw,32px);align-items:start}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.tabs button{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14.5px;font-weight:600}
-.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.stage{background:#1a1d22;border-radius:14px;padding:8px;min-height:220px;overflow:auto;-webkit-overflow-scrolling:touch;max-height:82vh}
-#map{display:block;margin:0 auto;max-width:100%;max-height:78vh;width:auto;height:auto;border-radius:8px;cursor:crosshair;touch-action:manipulation}
-.tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:10px}.zoom{display:flex;gap:4px;align-items:center}.zoom button{width:44px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:20px;font-weight:700;cursor:pointer}
-.teach{border:2px solid var(--pr);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--bg)}.teach .chips{margin:8px 0}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chips button{min-height:40px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px}.chips button[aria-pressed=true]{border:2px solid var(--ink);font-weight:700}
-.leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13.5px}.leg i,.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.25)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
-.verd{border-radius:12px;padding:14px 16px;margin-bottom:14px;border:2px solid}.verd>b{font-size:19px;display:block;line-height:1.25}
-.verd.ok{border-color:var(--ok)}.verd.no{border-color:var(--bad)}
-.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}.kp div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}.kp b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
-.bars{display:grid;gap:7px}.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:14px}.bar .t{grid-column:1/-1;height:7px;border-radius:4px;background:var(--line);overflow:hidden}.bar .t i{display:block;height:100%}
-.lim td,.lim th{padding:5px 6px;font-size:13.5px}.bad{color:var(--bad);font-weight:700}.good{color:var(--ok);font-weight:600}
-.det{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;margin-top:14px}#crop{width:150px;height:150px;border-radius:10px;background:#1a1d22}
-@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:420px){.det{grid-template-columns:minmax(0,1fr)}.kp b{font-size:19px}}
+.drop{display:grid;gap:10px;place-items:center;text-align:center;border:2px dashed var(--pr);border-radius:16px;padding:28px 18px;cursor:pointer;background:light-dark(#f2f7fc,#121a25)}
+.drop.on{background:light-dark(#e3effa,#16263a)}.drop b{font-size:19px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.th{border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:5px;cursor:pointer;text-align:left;position:relative}
+.th.on{border-color:var(--pr)}.th img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block}
+.th span{display:block;font-size:12.5px;line-height:1.3;padding:3px 2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.th .x{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:17px;line-height:30px;cursor:pointer}
+.tips li{margin-bottom:6px}
+@media(max-width:900px){#s-fotos .grid2>div:last-child{order:-1}#s-fotos h1{font-size:26px}}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:6px 0 12px}.seg button{flex:1;min-height:46px;border:0;background:var(--bg);font-weight:700;cursor:pointer}.seg button[aria-pressed=true]{background:var(--pr);color:light-dark(#fff,#08121d)}
+.reclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.rc{border:2px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}.rc.on{border-color:var(--pr)}.rc b{display:block}.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--line);margin-left:6px;vertical-align:1px}
 </style>
-<section class="band alt" id="mapa"><div class="wrap main">
- <div>
-  <div class="tools"><div class="tabs" role="group" aria-label="Visualização do mapa" style="margin:0">
-   <button data-v="cls" aria-pressed="true">Mapa de classes</button><button data-v="px" aria-pressed="false">Cor por pixel</button><button data-v="orig" aria-pressed="false">Foto original</button><button data-v="mask" aria-pressed="false">Segmentação</button>
-  </div><div class="zoom"><button id="zm" aria-label="Diminuir zoom">−</button><span id="zl" class="num sm" style="min-width:30px;text-align:center">1×</span><button id="zp" aria-label="Aumentar zoom">+</button></div></div>
-  <div class="teach" id="teachbar" hidden><b>Modo ensinar</b> <span class="sm mut">Escolha a classe e toque nas sementes desse tipo. Tocar de novo desmarca.</span>
-   <div class="chips" id="tchips"></div>
-   <div class="row"><button class="btn p" id="tdone">Treinar agora</button><button class="btn" id="toff">Sair do modo ensinar</button></div></div>
-  <div class="stage"><canvas id="map" width="10" height="10" aria-label="Mapa da amostra"></canvas></div>
-  <div class="row cnt" style="margin-top:10px"><label class="sm" for="expcur">Sementes colocadas nesta foto</label><input id="expcur" type="number" min="0" step="1" inputmode="numeric" placeholder="ex.: 100" style="width:110px"><span class="sm" id="expmsg"></span></div>
-  <div class="leg" id="leg"></div>
-  <p class="sm mut" id="hint" style="margin:8px 0 0">Toque em uma semente para ver a ficha dela.</p>
-  <div class="card det" id="det" hidden><canvas id="crop" width="150" height="150"></canvas><div id="dett"></div></div>
-  <div class="row" style="margin-top:12px"><button class="btn" id="mkimg">Gerar imagem do mapa</button><button class="btn pw" id="dlmap">Baixar mapa</button><button class="btn" id="tstart2">Ensinar no mapa</button></div>
-  <div id="imgout" hidden style="margin-top:10px"><p class="sm mut">Toque e segure a imagem para salvar ou compartilhar.</p><img id="outimg" alt="Mapa da amostra" style="max-width:100%;border-radius:8px"></div>
+<section class="scr band" id="s-fotos" data-s="fotos"><div class="wrap">
+ <div class="grid2">
+  <div>
+   <h1 style="margin-bottom:10px">Avaliação de sementes por imagem</h1>
+   <p class="mut" style="margin-top:0;max-width:58ch">Cada semente da foto é separada, contada, medida e classificada pela cor e pela textura: ardida, queimada, mofada, esverdeada, vermelha, muito branca, estriada, manchada, partida ou quebrada.</p>
+   <div class="card" style="margin-bottom:12px"><b>Matéria</b><div class="seg" role="group" aria-label="Matéria" id="matseg"><button data-m="soja">Soja</button><button data-m="milho">Milho</button></div>
+    <label for="recsel"><b>Receita de análise</b></label><select id="recsel" style="width:100%;margin-top:4px"></select><p class="sm mut" id="recdesc" style="margin:6px 0 4px"></p><a href="#ferramentas" class="sm" style="color:var(--pr);font-weight:600">Criar ou editar receitas</a></div>
+   <div class="card"><label for="expall"><b>Sementes colocadas por foto</b></label>
+    <p class="sm mut" style="margin:2px 0 8px">Serve para conferir a contagem. Dá para mudar foto a foto na tela Mapa.</p>
+    <input id="expall" type="number" min="0" step="1" inputmode="numeric" placeholder="ex.: 100" style="width:140px"></div>
+  </div>
+  <div>
+   <label class="drop" id="drop" for="file"><b>Escolher fotos da amostra</b><span class="sm mut">Galeria, arquivos ou Google Drive · várias de uma vez</span><span class="btn p" aria-hidden="true">Selecionar imagens</span></label>
+   <input id="file" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+   <input id="cam" type="file" accept="image/*" capture="environment" hidden>
+   <div class="row" style="margin-top:10px"><label class="btn" for="cam" style="flex:1 1 140px">Tirar foto agora</label><button class="btn" id="demo" style="flex:1 1 140px">Demonstração</button><button class="btn p pw" id="inst" hidden>Instalar app</button></div>
+   <p id="iostip" class="sm mut" hidden style="margin:8px 0 0">Para instalar no iPhone: Compartilhar → “Adicionar à Tela de Início”.</p>
+  </div>
  </div>
- <aside class="card" id="ficha">
-  <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Ficha da amostra</h2>
-   <select id="scope" aria-label="Escopo"><option value="all">Todas as fotos</option><option value="cur">Só esta foto</option></select></div>
-  <div class="row" style="margin-bottom:12px"><label class="sm" for="expall" style="flex:1 1 160px">Sementes colocadas por foto (padrão para todas)</label><input id="expall" type="number" min="0" step="1" inputmode="numeric" placeholder="ex.: 100" style="width:110px"></div>
-  <div id="verd"></div>
-  <div class="kp" id="kp"></div>
-  <h3>Classes</h3><p class="sm mut" style="margin:-4px 0 8px">Nº de sementes · % por número · % por massa estimada</p>
-  <div class="bars" id="bars"></div>
-  <h3 style="margin-top:18px">Limites da IN 11/2007</h3>
-  <select id="std" aria-label="Padrão" style="width:100%;margin-bottom:8px"></select>
-  <div class="scroll"><table class="lim" id="lim"></table></div>
+ <h2 style="margin-top:28px">Fotos da amostra</h2>
+ <div class="thumbs" id="thumbs"></div>
+ <p class="sm mut" id="nothumbs">Nenhuma foto ainda.</p>
+ <details style="margin-top:18px"><summary>Como tirar fotos que dão resultado confiável</summary>
+  <ul class="tips"><li>Fundo fosco e uniforme, de cor contrastante (azul ou preto).</li><li>Sementes espalhadas, sem encostar umas nas outras, nas etiquetas ou na borda.</li><li>Foto de cima, sem flash, com luz difusa e a mesma luz em todo o lote.</li><li>Uma régua no plano das sementes, se quiser medir em milímetros.</li></ul></details>
+</div></section>
+
+<!-- ============ TELA MAPA ============ -->
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:10px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}.tabs button{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14.5px;font-weight:600}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.zoom{display:flex;gap:4px;align-items:center}.zoom button{width:44px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:20px;font-weight:700;cursor:pointer}
+.stage{background:#1a1d22;border-radius:14px;padding:8px;min-height:220px;overflow:auto;max-height:80vh}
+#map{display:block;margin:0 auto;max-width:100%;max-height:76vh;width:auto;height:auto;border-radius:8px;cursor:crosshair;touch-action:manipulation}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13.5px}
+.mode{border:2px solid var(--pr);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--bg)}
+.mapg{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(14px,2.4vw,28px);align-items:start}
+@media(max-width:900px){.mapg{grid-template-columns:minmax(0,1fr)}}
+#crop{width:150px;height:150px;border-radius:10px;background:#1a1d22;flex:none}
+</style>
+<section class="scr band" id="s-mapa" data-s="mapa" hidden><div class="wrap mapg">
+ <div>
+  <div class="tools"><div class="tabs" role="group" aria-label="Visualização">
+   <button data-v="cls" aria-pressed="true">Classes</button><button data-v="px" aria-pressed="false">Cor por pixel</button><button data-v="orig" aria-pressed="false">Original</button><button data-v="mask" aria-pressed="false">Segmentação</button></div>
+   <div class="zoom"><button id="zm" aria-label="Diminuir zoom">−</button><span id="zl" class="num sm" style="min-width:30px;text-align:center">1×</span><button id="zp" aria-label="Aumentar zoom">+</button></div></div>
+  <div class="mode" id="teachbar" hidden><b>Modo ensinar</b> <span class="sm mut">Escolha a classe e toque nas sementes desse tipo. Tocar de novo desmarca.</span>
+   <div class="chips" id="tchips" style="margin:8px 0"></div>
+   <div class="row"><button class="btn p" id="tdone">Treinar agora</button><button class="btn" id="toff">Sair</button></div></div>
+  <div class="mode" id="calbar" hidden><b>Escala</b> <span class="sm" id="calmsg">Toque no primeiro ponto da régua.</span>
+   <div class="row" id="calbox" hidden style="margin-top:8px"><label class="sm" for="calmm">Distância real (mm)</label><input id="calmm" type="number" min="0" step="0.1" inputmode="decimal" style="width:110px"><button class="btn p" id="calok">Aplicar</button><button class="btn" id="calx">Cancelar</button></div></div>
+  <div class="stage"><canvas id="map" width="10" height="10" aria-label="Mapa da amostra"></canvas></div>
+  <div class="row" style="margin-top:10px"><label class="sm" for="expcur">Sementes colocadas nesta foto</label><input id="expcur" type="number" min="0" step="1" inputmode="numeric" placeholder="ex.: 100" style="width:110px"><span class="sm" id="expmsg"></span></div>
+  <div class="leg" id="leg"></div>
+ </div>
+ <aside>
+  <div class="card" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b id="mapname">Nenhuma foto</b><span class="row" style="gap:6px"><button class="btn" id="prev" aria-label="Foto anterior">‹</button><button class="btn" id="next" aria-label="Próxima foto">›</button></span></div>
+   <div class="bars" id="mapbars" style="margin-top:10px"></div></div>
+  <div class="card" id="det" hidden><div class="row" style="align-items:flex-start;flex-wrap:nowrap"><canvas id="crop" width="150" height="150"></canvas><div id="dett1" style="flex:1"></div></div><div id="dett2" style="margin-top:10px"></div></div>
+  <p class="sm mut" id="hint">Toque em uma semente para ver a ficha dela.</p>
+  <div class="row"><button class="btn" id="tstart2">Ensinar no mapa</button><button class="btn" id="mkimg">Imagem do mapa</button><button class="btn pw" id="dlmap">Baixar mapa</button></div>
+  <div id="imgout" hidden style="margin-top:10px"><p class="sm mut">Toque e segure a imagem para salvar ou compartilhar.</p><img id="outimg" alt="Mapa da amostra" style="max-width:100%;border-radius:8px"></div>
  </aside>
 </div></section>
 
-<section class="band"><div class="wrap">
- <h2>Tamanho e peneira</h2>
- <div class="main" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)">
-  <div><div class="fig" id="histf"><svg id="hist" role="img" aria-label="Distribuição de comprimento"></svg></div><p class="sm mut" id="sizes"></p></div>
-  <div class="card">
-   <h3>Calibração de escala</h3>
-   <p class="sm mut" style="margin-top:0">Sem escala, as medidas ficam em pixels. Coloque uma régua na foto para medir em milímetros.</p>
-   <label class="sm" for="fieldmm">Largura real do campo fotografado (mm), vale para todas</label>
-   <div class="row"><input id="fieldmm" type="number" min="0" step="1" inputmode="decimal" placeholder="ex.: 210" style="width:130px"><button class="btn" id="calib">Calibrar com dois toques</button></div>
-   <div id="calbox" hidden class="row" style="margin-top:8px"><span class="sm">Distância real entre os pontos (mm)</span><input id="calmm" type="number" min="0" step="0.1" inputmode="decimal" style="width:110px"><button class="btn p" id="calok">Aplicar</button></div>
-   <p class="sm" id="calmsg"></p>
-   <h3 style="margin-top:14px">Peneiras (furo redondo)</h3>
-   <div class="bars" id="pen"></div>
-  </div>
+<!-- ============ TELA RESULTADO ============ -->
+<style>
+.verd{border-radius:12px;padding:14px 16px;margin-bottom:14px;border:2px solid}.verd>b{font-size:20px;display:block;line-height:1.25}
+.verd.ok{border-color:var(--ok)}.verd.no{border-color:var(--bad)}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}.kp>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}.kp b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lim td,.lim th{padding:5px 6px;font-size:13.5px}
+#tb tr{cursor:pointer}#tb tr.on{background:light-dark(#e7f0fa,#16263a)}
+</style>
+<section class="scr band" id="s-resultado" data-s="resultado" hidden><div class="wrap">
+ <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Resultado da amostra</h2><select id="scope" aria-label="Escopo"><option value="all">Todas as fotos</option><option value="cur">Só a foto aberta</option></select></div>
+ <div id="verd"></div>
+ <div class="kp" id="kp"></div>
+ <div class="grid2">
+  <div class="card"><h3>Classes</h3><p class="sm mut" style="margin:-4px 0 8px">Nº de sementes · % por número · % por massa estimada</p><div class="bars" id="bars"></div></div>
+  <div class="card"><h3 id="limt">Limites</h3><select id="std" aria-label="Padrão" style="width:100%;margin-bottom:8px"></select><div class="scroll"><table class="lim" id="lim"></table></div>
+   <p class="sm mut" style="margin:8px 0 0" id="limnote"></p></div>
  </div>
-</div></section>
-
-<style>#tb tr{cursor:pointer}#tb tr.on{background:light-dark(#e7f0fa,#16263a)}</style>
-<section class="band alt"><div class="wrap">
- <div class="row" style="justify-content:space-between"><h2>Semente por semente</h2><div class="row"><button class="btn" id="csv">Copiar tabela (CSV)</button><button class="btn pw" id="dlcsv">Baixar CSV</button></div></div>
+ <h2 style="margin-top:28px">Semente por semente</h2>
  <div class="chips" id="chips"></div>
- <div class="scroll"><table><thead><tr><th>Nº</th><th>Foto</th><th>Classe</th><th class="r">Compr.</th><th class="r">Larg.</th><th class="r">Área</th><th class="r">Solidez</th><th class="r">Ardido</th><th class="r">Queim.</th><th class="r">Verde</th><th class="r">Mofo</th><th class="r">Púrp.</th></tr></thead><tbody id="tb"></tbody></table></div>
+ <div class="scroll"><table><thead><tr><th>Nº</th><th>Foto</th><th>Classe</th><th class="r" id="thc">Compr.</th><th class="r">Larg.</th><th class="r">Ardido</th><th class="r">Queim.</th><th class="r">Verde</th><th class="r">Mofo</th><th class="r">Verm.</th><th class="r">Branco</th><th class="r">Estria</th><th class="r">Mancha</th></tr></thead><tbody id="tb"></tbody></table></div>
  <div id="more"></div>
-</div></section>
-
-<section class="band" id="laudo-s"><div class="wrap">
- <div class="row" style="justify-content:space-between"><h2>Laudo</h2><div class="row"><button class="btn p" id="cplaudo">Copiar laudo</button><button class="btn pw" id="shlaudo">Compartilhar</button><button class="btn pw" id="dllaudo">Baixar .txt</button></div></div>
- <pre id="laudo" style="white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;font:14.5px/1.55 Inter,system-ui,sans-serif;margin:0"></pre>
+ <div class="row" style="margin-top:10px"><button class="btn" id="csv">Copiar tabela (CSV)</button><button class="btn pw" id="dlcsv">Baixar CSV</button></div>
+ <div class="row" style="justify-content:space-between;margin-top:28px"><h2 style="margin:0">Laudo</h2><div class="row"><button class="btn p" id="cplaudo">Copiar laudo</button><button class="btn pw" id="shlaudo">Compartilhar</button><button class="btn pw" id="dllaudo">Baixar .txt</button></div></div>
+ <pre id="laudo" style="white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;font:14.5px/1.55 Inter,system-ui,sans-serif;margin:12px 0 0"></pre>
  <textarea id="cpbuf" style="position:absolute;left:-9999px" aria-hidden="true"></textarea>
 </div></section>
 
-<style>.cfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px 18px;margin-top:12px}.cfg label{display:grid;gap:4px;font-size:14px}
-details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}.crit li{margin-bottom:6px}</style>
-<style>.ctab td,.ctab th{padding:5px 6px;font-size:13.5px}textarea{font:16px/1.4 Inter,system-ui,sans-serif;width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:inherit}</style>
-<section class="band" id="calibrar"><div class="wrap">
- <h2>Calibração: ensine o que é ardido</h2>
- <div class="main" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+<!-- ============ TELA GRÁFICOS ============ -->
+<style>
+.gg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,2.4vw,24px)}
+@media(max-width:900px){.gg{grid-template-columns:minmax(0,1fr)}}
+.gc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}.gc h3{margin-bottom:2px}.gc p.sm{margin:0 0 10px}
+.fig{position:relative;height:280px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dn{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:16px;align-items:center}.dn .fig{height:200px}
+@media(max-width:420px){.dn{grid-template-columns:minmax(0,1fr)}}
+.stk{display:grid;gap:8px}.stk .r1{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;align-items:center;font-size:13px}.stk .sb{display:flex;height:18px;border-radius:5px;overflow:hidden;background:var(--line)}.stk .sb i{height:100%}
+.cb{display:grid;gap:8px}.cb .r1{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px}.cb .two{display:grid;gap:3px}.cb .two i{display:block;height:8px;border-radius:4px}
+</style>
+<section class="scr band" id="s-graficos" data-s="graficos" hidden><div class="wrap">
+ <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Gráficos</h2><span class="sm mut" id="gscope"></span></div>
+ <div class="gg" id="gg">
+  <div class="gc"><h3>Composição da amostra</h3><p class="sm mut">Por número de sementes</p><div class="dn"><div class="fig"><svg id="g-donut" role="img" aria-label="Composição da amostra"></svg></div><div class="bars" id="g-donutleg"></div></div></div>
+  <div class="gc"><h3>Classes por foto</h3><p class="sm mut">% de cada classe em cada foto</p><div class="stk" id="g-stack"></div></div>
+  <div class="gc"><h3>Contagem por foto</h3><p class="sm mut">Detectadas × colocadas</p><div class="cb" id="g-count"></div></div>
+  <div class="gc"><h3>Comprimento</h3><p class="sm mut" id="g-hsub">Distribuição</p><div class="fig"><svg id="g-hist" role="img" aria-label="Histograma de comprimento"></svg></div><p class="sm mut" id="sizes" style="margin:8px 0 0"></p></div>
+  <div class="gc"><h3>Tamanho de cada semente</h3><p class="sm mut">Comprimento × largura, na cor da classe</p><div class="fig"><svg id="g-size" role="img" aria-label="Dispersão comprimento por largura"></svg></div></div>
+  <div class="gc"><h3>Cor de cada semente</h3><p class="sm mut">Brilho × intensidade da cor: brancas ficam no alto à esquerda, ardidas embaixo</p><div class="fig"><svg id="g-color" role="img" aria-label="Dispersão de cor"></svg></div></div>
+  <div class="gc"><h3>Peneiras (furo redondo)</h3><p class="sm mut">Estimado pela largura medida na foto</p><div class="bars" id="pen"></div></div>
+ </div>
+</div></section>
+
+<!-- ============ TELA FERRAMENTAS ============ -->
+<style>.crit li{margin-bottom:6px}.ctab td,.ctab th{padding:5px 6px;font-size:13.5px}.cfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px 18px;margin-top:12px}.cfg label{display:grid;gap:4px;font-size:14px}</style>
+<section class="scr band" id="s-ferramentas" data-s="ferramentas" hidden><div class="wrap">
+ <div class="row" style="justify-content:space-between"><h2 style="margin:0">Receitas</h2><div class="seg" role="group" aria-label="Matéria" id="matseg2" style="min-width:220px;margin:0"><button data-m="soja">Soja</button><button data-m="milho">Milho</button></div></div>
+ <p class="sm mut">A receita guarda os limites de cor, textura, forma e o padrão oficial usados na análise. As receitas-modelo são pontos de partida: duplique e ajuste ao seu laboratório.</p>
+ <div class="reclist" id="reclist"></div>
+ <div class="row" style="margin-top:12px"><button class="btn p" id="recnew">Nova receita</button><button class="btn" id="rerun">Reprocessar todas as fotos</button></div>
+ <div class="card" id="reced" hidden style="margin-top:14px"><h3 id="redt">Nova receita</h3>
+  <div class="cfg"><label>Nome<input id="rname" maxlength="60"></label><label>Matéria<select id="rmat"><option value="soja">Soja</option><option value="milho">Milho</option></select></label><label>Padrão oficial<select id="rstd"></select></label><label style="grid-column:1/-1">Descrição<input id="rdesc" maxlength="140"></label></div>
+  <div class="cfg" id="cfg"></div>
+  <div class="row" style="margin-top:14px"><button class="btn p" id="rsave">Salvar e usar</button><button class="btn" id="rcancel">Cancelar</button><span class="sm bad" id="rmsg"></span></div></div>
+ <h2 style="margin-top:30px">Calibração de cor</h2>
+ <div class="grid2">
   <div>
    <ol class="crit">
     <li>Abra uma foto e toque em <b>Ensinar no mapa</b>.</li>
-    <li>Escolha a classe e toque nas sementes. Marque pelo menos 5 normais e 3 de cada defeito que aparece (ardida, queimada, esverdeada, mofada, manchada). Pode marcar em várias fotos.</li>
-    <li>Toque em <b>Treinar</b>. O sistema aprende a cor de cada classe a partir das suas marcações e calcula o % de área que separa semente sadia de defeituosa.</li>
-    <li>Dê um nome (ex.: “Soja · bandeja azul · lab”) e salve. O perfil fica guardado no aparelho e pode ser copiado para outro celular.</li>
+    <li>Escolha a classe e toque nas sementes. Marque pelo menos 5 normais e 3 de cada defeito que aparece. Pode marcar em várias fotos.</li>
+    <li>Toque em <b>Treinar</b>. O sistema aprende a cor de cada classe e calcula os limites de % de área, de estrias e de manchas.</li>
+    <li>Dê um nome (ex.: “Milho · bandeja azul”) e salve. O perfil fica no aparelho e pode ser copiado para outro celular.</li>
    </ol>
-   <div class="row"><button class="btn p" id="tstart">Ensinar no mapa</button><button class="btn" id="train">Treinar com as marcações</button><button class="btn" id="tclear">Limpar marcações</button></div>
+   <div class="row"><button class="btn p" id="tstart">Ensinar no mapa</button><button class="btn" id="train">Treinar</button><button class="btn" id="tclear">Limpar marcações</button></div>
    <p class="sm" id="tcount" style="margin-top:10px"></p>
   </div>
   <div class="card">
@@ -178,68 +222,91 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
    <details style="margin-top:6px"><summary>Importar perfil de outro aparelho</summary><textarea id="pimp" rows="3" placeholder="Cole aqui o código do perfil"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="pimpok">Importar</button><span class="sm" id="pimpmsg"></span></div></details>
   </div>
  </div>
-</div></section>
-
-<section class="band alt"><div class="wrap">
- <h2>Como o sistema decide</h2>
- <div class="main" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
-  <div>
-   <ol class="crit">
-    <li><b>Fundo e segmentação.</b> A cor do fundo é lida nas bordas da foto. Tudo que difere dela (limiar de Otsu em ΔE Lab) vira semente; sombras são removidas e furos internos preenchidos.</li>
-    <li><b>Referência de cor sadia.</b> Entre as sementes inteiras, a metade mais clara define a cor normal daquela foto. Assim a análise se ajusta à luz de cada imagem.</li>
-    <li><b>Cor por pixel.</b> Com um perfil calibrado, cada pixel vai para a classe de cor mais parecida entre as que você ensinou. Sem perfil, cada pixel interno é comparado à referência: muito escuro = queimado; tom desviado para o verde = esverdeado; vermelho-arroxeado = púrpura; escuro ou amarronzado = ardido; esbranquiçado e sem cor = mofado.</li>
-    <li><b>Classe da semente.</b> Pela fração da área: <span id="critx"></span> Defeito de cor tem prioridade sobre forma, como na IN 11.</li>
-    <li><b>Forma.</b> Área menor que <span id="cp1"></span> da mediana = fragmento/impureza; menor que <span id="cp2"></span> = partida; solidez abaixo de <span id="cp3"></span> = quebrada/amassada. Manchas acima de 1,75× da mediana = sementes encostadas.</li>
-    <li><b>Percentuais.</b> A IN 11 usa massa. A massa é estimada por área<sup>1,5</sup> e o enquadramento usa esse valor.</li>
-   </ol>
-  </div>
-  <div>
-   <h3>Para fotos que dão resultado confiável</h3>
-   <ul class="crit">
-    <li>Fundo fosco e uniforme, de cor contrastante (azul ou preto funcionam melhor que branco).</li>
-    <li>Sementes espalhadas sem encostar, foto de cima, sem flash e com luz difusa.</li>
-    <li>Uma régua ou objeto de medida conhecida no plano das sementes.</li>
-    <li>Use a mesma luz em todas as fotos de um lote.</li>
-   </ul>
-   <h3>Limites</h3>
-   <p class="sm mut" style="margin-top:0">A foto mostra só o tegumento. Defeitos internos (fermentados, germinados, danos por inseto, imaturos, chochos) e umidade não aparecem. O resultado é uma triagem: confirme os casos limite na análise manual pela IN 11.</p>
-  </div>
+ <h2 style="margin-top:30px">Escala</h2>
+ <div class="card"><p class="sm mut" style="margin-top:0">Sem escala, as medidas ficam em pixels. Informe a largura real da área fotografada ou marque dois pontos de uma régua.</p>
+  <label class="sm" for="fieldmm">Largura real do campo fotografado (mm), vale para todas as fotos</label>
+  <div class="row"><input id="fieldmm" type="number" min="0" step="1" inputmode="decimal" placeholder="ex.: 210" style="width:130px"><button class="btn" id="calib">Calibrar com régua na foto aberta</button></div>
+  <p class="sm" id="calinfo"></p></div>
+ <h2 style="margin-top:30px">Como o sistema decide</h2>
+ <div class="grid2">
+  <ol class="crit">
+   <li><b>Fundo.</b> A cor que ocupa a maior parte da foto vira o fundo. Tudo que difere dela vira objeto. Sombras, etiquetas de papel e objetos cortados na borda são ignorados.</li>
+   <li><b>Cor sadia.</b> Entre as sementes inteiras, a metade mais clara define a cor normal daquela foto. O contorno de cada semente fica fora da leitura de cor.</li>
+   <li><b>Cor por pixel.</b> Cada pixel vira normal, esverdeado, ardido, queimado, mofado (acinzentado), púrpura, vermelho ou branco. Com um perfil calibrado, vale a cor ensinada mais parecida.</li>
+   <li><b>Textura.</b> Pixels alterados em linhas finas contam como <b>estria</b>; agrupados em manchas contam como <b>mancha</b>.</li>
+   <li><b>Classe da semente,</b> nesta ordem: <span id="critx"></span></li>
+   <li><b>Forma.</b> Área menor que <span id="cp1"></span> da mediana = fragmento; menor que <span id="cp2"></span> = partida; solidez abaixo de <span id="cp3"></span> = quebrada. Muito maior que a mediana = sementes encostadas.</li>
+  </ol>
+  <div><h3>Limites</h3><p class="sm mut" style="margin-top:0">A foto mostra só o tegumento. Defeitos internos (fermentados, germinados, danos por inseto, imaturos, chochos) e umidade não aparecem. A massa é estimada por área<sup>1,5</sup>. Use como triagem e confirme os casos limite na análise manual.</p>
+</div>
  </div>
- <details style="margin-top:14px"><summary>Ajustes avançados</summary>
-  <div class="cfg" id="cfg"></div>
-  <div class="row" style="margin-top:14px"><button class="btn p" id="rerun">Reprocessar todas as fotos</button><button class="btn" id="reset">Voltar ao padrão</button></div>
- </details>
 </div></section>
 
-<nav class="bnav" aria-label="Seções"><a href="#top">Fotos</a><a href="#mapa">Mapa</a><a href="#ficha">Ficha</a><a href="#calibrar">Calibrar</a><a href="#laudo-s">Laudo</a></nav>
+<nav class="nav bnav" aria-label="Telas" id="nav2"></nav>
 
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const CL={normal:['Normal','#2b7bd6'],ardido:['Ardido','#e07b1a'],queimado:['Queimado','#d1203a'],mofado:['Mofado','#12b5b0'],esverdeado:['Esverdeado','#2fa84f'],manchado:['Manchado (púrpura)','#b04ad8'],partido:['Partido','#e8c21c'],quebrado:['Quebrado/amassado','#9c7b1c'],fragmento:['Fragmento/impureza','#8a8f98'],aglomerado:['Aglomerado (separar)','#ffffff'],borda:['Ignorado (borda ou objeto)','#5b616b']};
-const ORDER=['normal','ardido','queimado','mofado','esverdeado','manchado','partido','quebrado','fragmento'];
-const PX=[null,[150,190,236],[47,168,79],[224,123,26],[209,32,58],[18,181,176],[176,74,216]];
-const PXN=['','Normal','Esverdeado','Ardido','Queimado','Mofado','Púrpura'];
-const STD={g2:{n:'Grupo II · Padrão Básico',arq:4,q:1,mof:6,av:8,verde:8,part:30,mei:1},g1t1:{n:'Grupo I · Tipo 1',arq:1,q:.3,mof:.5,av:4,verde:2,part:8,mei:1},g1t2:{n:'Grupo I · Tipo 2',arq:2,q:1,mof:1.5,av:6,verde:4,part:15,mei:1}};
-const DEF={res:1400,minT:10,shadow:1,sens:1,tq:20,ta:25,tm:25,tv:30,tp:15,att:10,frag:.3,part:.65,sol:.88,clu:1.75,std:'g2',fieldmm:0,prof:'',expected:0};
-const CFG=[['res','Resolução de análise (px)',[1000,1400,2000]],['sens','Sensibilidade de cor (0,5–2)',0.1],['minT','Contraste mínimo do fundo (ΔE)',1],['shadow','Remover sombras',[1,0]],['tq','Queimado: % mínima da área',1],['ta','Ardido: % mínima da área',1],['tm','Mofado: % mínima da área',1],['tv','Esverdeado: % mínima da área',1],['tp','Púrpura: % mínima da área',1],['att','Normal com atenção a partir de (%)',1],['frag','Fragmento: área < × mediana',0.05],['part','Partido: área < × mediana',0.05],['sol','Quebrado: solidez <',0.01],['clu','Aglomerado: área > × mediana',0.05]];
+/* ---------- classes ---------- */
+const CL={normal:['Normal','#2b7bd6'],ardido:['Ardida','#e07b1a'],queimado:['Queimada','#b0102a'],mofado:['Mofada','#12b5b0'],esverdeado:['Esverdeada','#2fa84f'],vermelha:['Vermelha','#f0506e'],branca:['Muito branca','#dfe5ec'],estriada:['Estriada','#7a5cff'],manchado:['Manchada','#b04ad8'],partido:['Partida','#e8c21c'],quebrado:['Quebrada/amassada','#9c7b1c'],fragmento:['Fragmento/impureza','#8a8f98'],aglomerado:['Aglomerado (separar)','#ffffff'],borda:['Ignorado (borda ou objeto)','#5b616b']};
+const ORDER=['normal','ardido','queimado','mofado','esverdeado','vermelha','branca','estriada','manchado','partido','quebrado','fragmento'];
+const PX=[null,[150,190,236],[47,168,79],[224,123,26],[176,16,42],[18,181,176],[176,74,216],[240,80,110],[250,250,250]];
+const PXN=['','Normal','Esverdeado','Ardido','Queimado','Mofado','Púrpura','Vermelho','Branco'];
+/* matérias, padrões oficiais e peneiras */
+const MAT={soja:{n:'Soja',norma:'IN 11/2007',pen:[[7,'7,0 mm'],[6.5,'6,5 mm'],[6,'6,0 mm'],[5.5,'5,5 mm']]},milho:{n:'Milho',norma:'IN 60/2011',pen:[[24*25.4/64,'24/64" (9,5 mm)'],[22*25.4/64,'22/64" (8,7 mm)'],[20*25.4/64,'20/64" (7,9 mm)'],[18*25.4/64,'18/64" (7,1 mm)']]}};
+const STD={soja:{g2:{n:'Grupo II · Padrão Básico',arq:4,q:1,mof:6,av:8,verde:8,part:30,mei:1},g1t1:{n:'Grupo I · Tipo 1',arq:1,q:.3,mof:.5,av:4,verde:2,part:8,mei:1},g1t2:{n:'Grupo I · Tipo 2',arq:2,q:1,mof:1.5,av:6,verde:4,part:15,mei:1}},
+ milho:{m1:{n:'Tipo 1',arq:1,av:6,part:3,mei:1},m2:{n:'Tipo 2',arq:2,av:10,part:4,mei:1.5},m3:{n:'Tipo 3',arq:3,av:15,part:5,mei:2}}};
+const PKEYS=['res','minT','shadow','sens','tq','ta','tm','tv','tp','tr','tb','te','ts','att','frag','part','sol','clu','std'];
+const DEF={res:1400,minT:10,shadow:1,sens:1,tq:20,ta:25,tm:25,tv:30,tp:15,tr:40,tb:60,te:5,ts:8,att:10,frag:.3,part:.65,sol:.88,clu:1.75,std:'g2',fieldmm:0,prof:'',expected:0,mat:'soja',rec:'soja-com'};
+/* receitas-modelo: pontos de partida, ajuste ao seu laboratório */
+const RBASE={res:1400,minT:10,shadow:1,frag:.3,clu:1.75};
+const MODELOS=[
+ {id:'soja-com',mat:'soja',n:'Soja · Grão comercial',d:'Limites padrão de cor; enquadra no Grupo II da IN 11.',p:{sens:1,tq:20,ta:25,tm:25,tv:30,tp:15,tr:40,tb:60,te:5,ts:8,att:10,part:.65,sol:.88,std:'g2'}},
+ {id:'soja-sem',mat:'soja',n:'Soja · Semente (rigorosa)',d:'Mais sensível a qualquer alteração de cor, estria ou mancha; enquadra no Grupo I Tipo 1.',p:{sens:1.2,tq:10,ta:15,tm:15,tv:20,tp:10,tr:30,tb:50,te:3,ts:5,att:6,part:.7,sol:.9,std:'g1t1'}},
+ {id:'soja-tri',mat:'soja',n:'Soja · Triagem rápida',d:'Só marca defeitos evidentes; bom para lotes grandes e fotos com luz irregular.',p:{sens:.85,tq:25,ta:35,tm:35,tv:40,tp:20,tr:50,tb:70,te:8,ts:12,att:15,part:.6,sol:.86,std:'g2'}},
+ {id:'milho-com',mat:'milho',n:'Milho · Grão comercial',d:'Tolera a ponta escura e a coroa clara do grão; enquadra no Tipo 1 da IN 60.',p:{sens:.9,tq:20,ta:30,tm:30,tv:35,tp:20,tr:50,tb:70,te:6,ts:12,att:20,part:.6,sol:.85,std:'m1'}},
+ {id:'milho-sem',mat:'milho',n:'Milho · Semente (rigorosa)',d:'Mais sensível a ardido, gessado (muito branco), estria e mancha.',p:{sens:1.1,tq:12,ta:20,tm:20,tv:25,tp:12,tr:40,tb:60,te:4,ts:8,att:12,part:.7,sol:.88,std:'m1'}},
+ {id:'milho-tri',mat:'milho',n:'Milho · Triagem rápida',d:'Só marca defeitos evidentes; enquadra no Tipo 2.',p:{sens:.8,tq:30,ta:40,tm:40,tv:45,tp:25,tr:60,tb:80,te:10,ts:16,att:25,part:.55,sol:.84,std:'m2'}}];
+let MYREC=[];try{MYREC=JSON.parse(localStorage.getItem('sem-rec')||'[]')||[]}catch(e){}
+const saveRec=()=>{try{localStorage.setItem('sem-rec',JSON.stringify(MYREC))}catch(e){}};
+const allRec=()=>MODELOS.concat(MYREC);const recById=id=>allRec().find(r=>r.id===id);
+const stdOf=()=>STD[S.mat]||STD.soja;
+const CFG=[['res','Resolução de análise (px)',[1000,1400,2000]],['sens','Sensibilidade de cor (0,5–2)',0.1],['minT','Contraste mínimo do fundo (ΔE)',1],['shadow','Remover sombras',[1,0]],['tq','Queimada: % mínima da área',1],['ta','Ardida: % mínima da área',1],['tm','Mofada: % mínima da área',1],['tv','Esverdeada: % mínima da área',1],['tr','Vermelha: % mínima da área',1],['tb','Muito branca: % mínima da área',1],['te','Estriada: % mínima em linhas finas',1],['ts','Manchada: % mínima em manchas',1],['tp','Manchada por púrpura: % mínima',1],['att','Normal com atenção a partir de (%)',1],['frag','Fragmento: área < × mediana',0.05],['part','Partida: área < × mediana',0.05],['sol','Quebrada: solidez <',0.01],['clu','Aglomerado: área > × mediana',0.05]];
 let S=Object.assign({},DEF);try{Object.assign(S,JSON.parse(localStorage.getItem('sem-cfg')||'{}'))}catch(e){}
+function applyRec(id){const r=recById(id)||MODELOS[0];S.rec=r.id;S.mat=r.mat;try{localStorage.setItem('sem-last-'+r.mat,r.id)}catch(e){}Object.assign(S,RBASE,r.p);if(!stdOf()[S.std])S.std=Object.keys(stdOf())[0]}
+applyRec(S.rec);
 const save=()=>{try{localStorage.setItem('sem-cfg',JSON.stringify(S))}catch(e){}};
-const CODE={normal:1,esverdeado:2,ardido:3,queimado:4,mofado:5,manchado:6};
-const PNAME={normal:'Normal',ardido:'Ardido',queimado:'Queimado',mofado:'Mofado',esverdeado:'Esverdeado',manchado:'Manchado (púrpura)'};
-const PROTO={normal:{m:[0,0,0],s:[6,3,5]},ardido:{m:[-25,6,-8],s:[8,4,6]},queimado:{m:[-50,2,-18],s:[10,4,8]},esverdeado:{m:[-6,-10,2],s:[7,4,6]},mofado:{m:[2,-2,-20],s:[8,3,6]},manchado:{m:[-15,14,-30],s:[8,6,8]}};
+/* cores ensináveis (pixel) e classes de semente ensináveis */
+const CODE={normal:1,esverdeado:2,ardido:3,queimado:4,mofado:5,manchado:6,vermelha:7,branca:8};
+const TEACHC=['normal','ardido','queimado','mofado','esverdeado','vermelha','branca','estriada','manchado'];
+const PROTO={normal:{m:[0,0,0],s:[6,3,5]},ardido:{m:[-25,6,-8],s:[8,4,6]},queimado:{m:[-50,2,-18],s:[10,4,8]},esverdeado:{m:[-6,-10,2],s:[7,4,6]},mofado:{m:[-10,-1,-18],s:[8,3,6]},manchado:{m:[-15,14,-30],s:[8,6,8]},vermelha:{m:[-12,22,-4],s:[8,6,7]},branca:{m:[8,-3,-22],s:[6,3,5]}};
+const THK={queimado:'tq',ardido:'ta',mofado:'tm',esverdeado:'tv',vermelha:'tr',branca:'tb',estriada:'te',manchado:'ts'};
 let PROFS={};try{PROFS=JSON.parse(localStorage.getItem('sem-prof')||'{}')||{}}catch(e){}
 const saveProfs=()=>{try{localStorage.setItem('sem-prof',JSON.stringify(PROFS))}catch(e){}};
 const active=()=>S.prof&&PROFS[S.prof]?PROFS[S.prof]:null;
+const thr=()=>{const P=active();return P?Object.assign({},S,P.th):S};
 const buildG=P=>Object.keys(CODE).map(k=>{const p=(P.cls&&P.cls[k])||PROTO[k];return{q:CODE[k],m:p.m,s:p.s,c:2*(Math.log(p.s[0])+Math.log(p.s[1])+Math.log(p.s[2]))}});
 function classify(u,v,w,G){let best=1e18,q=1;for(const g of G){const d=((u-g.m[0])/g.s[0])**2+((v-g.m[1])/g.s[1])**2+((w-g.m[2])/g.s[2])**2+g.c;if(d<best){best=d;q=g.q}}return q}
+/* decisão da classe da semente pela cor e textura (F em %, thin/blob em %) */
+function colorClass(F,thin,blob,T){
+ if(F[4]>=T.tq)return'queimado';if(thin>=T.te&&thin>=blob*2&&F[3]+F[4]+F[7]<T.ta*1.8)return'estriada';if(F[3]+F[4]>=T.ta)return'ardido';if(F[5]>=T.tm)return'mofado';if(F[8]>=T.tb)return'branca';if(F[7]>=T.tr)return'vermelha';if(F[2]>=T.tv)return'esverdeado';
+ if(thin>=T.te&&thin>=blob*1.2)return'estriada';if(blob>=T.ts||F[6]>=T.tp)return'manchado';return'normal'}
 let TEACH={on:false,cls:'ardido'},LABELS=[],LASTP=null,zoom=1;
-let IMGS=[],cur=-1,CACHE=null,view='cls',sel=null,filt='todos',calib=null,showAll=false,busy=false;
+let IMGS=[],cur=-1,CACHE=null,view='cls',sel=null,filt='todos',calib=null,showAll=false,busy=false,SCR='fotos';
 const f1=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
 const f2=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const pc=v=>f1(v)+'%';
-const prog=t=>{$('#prog').textContent=t};
+const prog=t=>{$('#status').textContent=t};
+
+/* ---------- telas ---------- */
+const SCREENS=[['fotos','Fotos','M4 7h3l2-2h6l2 2h3v12H4z M12 10a3 3 0 1 0 0 6a3 3 0 0 0 0-6'],['mapa','Mapa','M4 5h16v14H4z M8 10a1.5 1.5 0 1 0 0.1 0 M14 9a2 2 0 1 0 0.1 0 M11 15a1.5 1.5 0 1 0 0.1 0'],['resultado','Resultado','M6 3h9l4 4v14H6z M9 12h7 M9 16h7 M9 8h3'],['graficos','Gráficos','M4 20V10 M10 20V4 M16 20v-7 M21 20H3'],['ferramentas','Ajustes','M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2']];
+const navHTML=SCREENS.map(([k,n,d])=>`<a href="#${k}" data-s="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>${n}</a>`).join('');
+$('#nav1').innerHTML=navHTML;$('#nav2').innerHTML=navHTML;
+function show(s){if(!SCREENS.some(x=>x[0]===s))s='fotos';SCR=s;document.querySelectorAll('.scr').forEach(e=>e.hidden=e.dataset.s!==s);document.querySelectorAll('.nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.s===s?'page':'false'));window.scrollTo(0,0);
+ if(s==='graficos')charts();if(s==='mapa'){draw();applyZoom()}}
+const go=s=>{if(location.hash==='#'+s)show(s);else location.hash=s};
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
 
 /* ---------- visão computacional ---------- */
 const LIN=new Float32Array(256);for(let i=0;i<256;i++){const c=i/255;LIN[i]=c<=.04045?c/12.92:((c+.055)/1.055)**2.4}
@@ -258,7 +325,7 @@ async function analyze(rec){
  const w=Math.round(ow*k),h=Math.round(oh*k),n=w*h;
  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(bm,0,0,w,h);if(bm.close)bm.close();
  const {L,A,B}=toLab(cx.getImageData(0,0,w,h).data,n);
- /* fundo = cor que mais ocupa a foto (não só as bordas: bandeja, mesa e etiquetas podem aparecer) */
+ /* fundo = cor que mais ocupa a foto */
  const qb=v=>Math.max(0,Math.min(31,Math.floor(v)));const HB=new Map();const stp=Math.max(1,Math.floor(Math.sqrt(n/60000)));
  for(let y=0;y<h;y+=stp)for(let x=0;x<w;x+=stp){const i=y*w+x,key=qb(L[i]/8)*1024+qb(A[i]/8+16)*32+qb(B[i]/8+16);HB.set(key,(HB.get(key)||0)+1)}
  let mk=0,mv=-1;for(const kk of HB.keys()){let t2=0;for(const dl of [-1024,0,1024])for(const da of [-32,0,32])for(const db of [-1,0,1])t2+=HB.get(kk+dl+da+db)||0;if(t2>mv){mv=t2;mk=kk}}
@@ -274,6 +341,7 @@ async function analyze(rec){
   if(S.shadow&&dl<0){if(bgC<8){if(dab<7&&dl>-30)continue}else{const C=Math.hypot(A[i],B[i]);let dh=Math.abs(Math.atan2(B[i],A[i])-bgH);if(dh>Math.PI)dh=2*Math.PI-dh;if(dh<.3&&C>bgC*.3&&C<bgC*1.15)continue}}
   m[i]=1}}
  m=dilate(erode(m,w,h),w,h);fillHoles(m,w,h);
+ /* componentes */
  const lab=new Int32Array(n),st=new Int32Array(n),C=[];let nl=0;
  for(let s=0;s<n;s++){if(!m[s]||lab[s])continue;nl++;const c={l:nl,a:0,sx:0,sy:0,sxx:0,syy:0,sxy:0,x0:w,y0:h,x1:0,y1:0};let sp=0;st[sp++]=s;lab[s]=nl;
   while(sp){const i=st[--sp],x=i%w,y=(i-x)/w;c.a++;c.sx+=x;c.sy+=y;c.sxx+=x*x;c.syy+=y*y;c.sxy+=x*y;if(x<c.x0)c.x0=x;if(x>c.x1)c.x1=x;if(y<c.y0)c.y0=y;if(y>c.y1)c.y1=y;
@@ -291,71 +359,79 @@ async function analyze(rec){
  whole.sort((a,b)=>b.mL-a.mL);const top=whole.slice(0,Math.max(1,Math.ceil(whole.length/2)));
  const ref=[median(top.map(s=>s.mL)),median(top.map(s=>s.mA)),median(top.map(s=>s.mB))];
  const [Lr,ar,br]=ref,Cr=Math.hypot(ar,br),hr=(Math.atan2(br,ar)*180/Math.PI+360)%360,sn=Math.max(.3,S.sens);
- /* ignora a borda de cada semente (sombra e reflexo do contorno) na leitura de cor */
- {const rim=Math.max(0,Math.round(Math.sqrt(medA)*.07)-1);let cur=inr;for(let r=0;r<rim;r++){const o=new Uint8Array(n);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(cur[i]&&cur[i-1]&&cur[i+1]&&cur[i-w]&&cur[i+w])o[i]=1}cur=o}if(rim){for(const sd of seeds){let c=0;for(let y=sd.y0;y<=sd.y1;y++)for(let x=sd.x0;x<=sd.x1;x++)if(cur[y*w+x]&&lab[y*w+x]===sd.l)c++;if(c<15)for(let y=sd.y0;y<=sd.y1;y++)for(let x=sd.x0;x<=sd.x1;x++){const i=y*w+x;if(inr[i]&&lab[i]===sd.l)cur[i]=1}}inr.set(cur)}}
- const PR=active(),G=PR?buildG(PR):null,T=PR?Object.assign({},S,PR.th):S;
- const cls=new Uint8Array(n),cnt=new Float64Array((nl+1)*7);
+ /* tira o contorno de cada semente da leitura de cor */
+ {const rim=Math.max(0,Math.round(Math.sqrt(medA)*.07)-1);let cu=inr;for(let r=0;r<rim;r++){const o=new Uint8Array(n);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(cu[i]&&cu[i-1]&&cu[i+1]&&cu[i-w]&&cu[i+w])o[i]=1}cu=o}
+  if(rim){for(const sd of seeds){let c=0;for(let y=sd.y0;y<=sd.y1;y++)for(let x=sd.x0;x<=sd.x1;x++)if(cu[y*w+x]&&lab[y*w+x]===sd.l)c++;if(c<15)for(let y=sd.y0;y<=sd.y1;y++)for(let x=sd.x0;x<=sd.x1;x++){const i=y*w+x;if(inr[i]&&lab[i]===sd.l)cu[i]=1}}inr.set(cu)}}
+ const PR=active(),G=PR?buildG(PR):null,T=thr();
+ const cls=new Uint8Array(n),cnt=new Float64Array((nl+1)*9);
  for(let i=0;i<n;i++){if(!inr[i])continue;const Lv=L[i],a=A[i],b=B[i],Cv=Math.hypot(a,b);let hh=Math.atan2(b,a)*180/Math.PI;if(hh<0)hh+=360;const dL=Lv-Lr;let dh=hh-hr;if(dh>180)dh-=360;if(dh<-180)dh+=360;let q;
   if(G)q=Lv<12?4:classify(dL,a-ar,b-br,G);
   else if(Lv<22||dL<-52/sn)q=4;
   else if(dh>12/sn&&a<ar-2&&Cv>5)q=2;
-  else if(Cv>6&&(hh>290||hh<30)&&a>ar+6/sn)q=6;
+  else if((hh>345||hh<48)&&Cv>Math.max(25,Cr*.75)&&a>ar+15/sn&&dL>-42)q=7;
+  else if(Cv>6&&(hh>290||hh<15)&&a>ar+6/sn)q=6;
   else if(dL<-16/sn||(dh<-14/sn&&a>ar+5/sn&&dL<-6))q=3;
-  else if(Cv<Cr*Math.min(.8,.42*sn)&&dL>-22&&dL<15)q=5;
+  else if(Cv<Cr*Math.min(.8,.42*sn)&&dL>4)q=8;
+  else if(Cv<Cr*Math.min(.85,.48*sn)&&dL>-24)q=5;
   else q=1;
-  cls[i]=q;cnt[lab[i]*7+q]++}
- for(const s of seeds){const o=s.l*7;let tot=0;for(let q=1;q<7;q++)tot+=cnt[o+q];tot=tot||1;s.f=[0];for(let q=1;q<7;q++)s.f.push(cnt[o+q]/tot);s.rel=s.area/medA;s.mass=s.area**1.5;s.att=false;const F=s.f.map(v=>v*100);
+  cls[i]=q;cnt[lab[i]*9+q]++}
+ /* textura: pixel alterado (ardido, queimado, púrpura, vermelho) em linha fina = estria; agrupado = mancha */
+ const alt=new Uint8Array(n);for(let i=0;i<n;i++){const q=cls[i];if(q===3||q===4||q===6||q===7)alt[i]=1}
+ const W1=w+1,II=new Int32Array(W1*(h+1));for(let y=0;y<h;y++){let rs=0;for(let x=0;x<w;x++){rs+=alt[y*w+x];II[(y+1)*W1+x+1]=II[y*W1+x+1]+rs}}
+ const rr=Math.max(3,Math.round(Math.sqrt(medA)*.07)),thinA=new Float64Array(nl+1),blobA=new Float64Array(nl+1);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!alt[i])continue;const xa=Math.max(0,x-rr),xb=Math.min(w,x+rr+1),ya=Math.max(0,y-rr),yb=Math.min(h,y+rr+1);const s2=II[yb*W1+xb]-II[ya*W1+xb]-II[yb*W1+xa]+II[ya*W1+xa];if(s2/((xb-xa)*(yb-ya))<.4)thinA[lab[i]]++;else blobA[lab[i]]++}
+ for(const s of seeds){const o=s.l*9;let tot=0;for(let q=1;q<9;q++)tot+=cnt[o+q];tot=tot||1;s.f=[0];for(let q=1;q<9;q++)s.f.push(cnt[o+q]/tot);s.thin=thinA[s.l]/tot*100;s.blob=blobA[s.l]/tot*100;
+  s.rel=s.area/medA;s.mass=s.area**1.5;s.att=false;const F=s.f.map(v=>v*100);
   if(s.border||s.len>3.5*Math.max(1,s.wid)||(Math.hypot(s.mA,s.mB)<Math.max(6,Cr*.25)&&s.mL>Lr+4&&s.mL>80&&s.area>1.4*medA))s.cls='borda';
   else if((s.rel>S.clu&&s.sol<.92)||s.rel>2.6){s.cls='aglomerado';s.est=Math.max(2,Math.round(s.rel))}
   else if(s.rel<S.frag)s.cls='fragmento';
-  else if(F[4]>=T.tq)s.cls='queimado';
-  else if(F[3]+F[4]>=T.ta)s.cls='ardido';
-  else if(F[5]>=T.tm)s.cls='mofado';
-  else if(F[2]>=T.tv)s.cls='esverdeado';
-  else if(F[6]>=T.tp)s.cls='manchado';
-  else if(s.rel<S.part)s.cls='partido';
-  else if(s.sol<S.sol)s.cls='quebrado';
-  else{s.cls='normal';s.att=F[2]+F[3]+F[4]+F[5]+F[6]>=T.att}}
+  else{const c=colorClass(F,s.thin,s.blob,T);if(c!=='normal')s.cls=c;else if(s.rel<S.part)s.cls='partido';else if(s.sol<S.sol)s.cls='quebrado';else{s.cls='normal';s.att=F[2]+F[3]+F[4]+F[5]+F[6]+F[7]>=T.att}}}
  const rh=Math.sqrt(medA)*1.3;seeds.sort((a,b)=>Math.floor(a.y/rh)-Math.floor(b.y/rh)||a.x-b.x);seeds.forEach((s,i)=>s.n=i+1);
  Object.assign(rec,{w,h,ow,k,seeds,medA,ref,bg,t});
- if(!rec.thumb){const tc=document.createElement('canvas');tc.width=220;tc.height=Math.round(220*h/w);tc.getContext('2d').drawImage(cv,0,0,tc.width,tc.height);rec.thumb=tc.toDataURL('image/jpeg',.7)}
+ if(!rec.thumb){const tc=document.createElement('canvas');tc.width=260;tc.height=Math.round(260*h/w);tc.getContext('2d').drawImage(cv,0,0,tc.width,tc.height);rec.thumb=tc.toDataURL('image/jpeg',.7)}
  return{w,h,cv,lab,cls,m,L,A,B,inr}}
 
-/* ---------- escala ---------- */
+/* ---------- escala e contagem ---------- */
 const scaleOf=r=>r.mmpo?r.mmpo/r.k:(S.fieldmm>0&&r.w?S.fieldmm/r.w:0);
-
-/* ---------- arquivos ---------- */
-async function addFiles(files){const list=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp)$/i.test(f.name));if(!list.length)return;
- const first=IMGS.length;for(const f of list)IMGS.push({file:f,name:f.name,seeds:[],mmpo:f._mmpo||0});
- await runAll(first);}
-async function runAll(from=0){if(busy)return;busy=true;$('#rerun').disabled=true;
- for(let i=from;i<IMGS.length;i++){prog(`Analisando ${i+1} de ${IMGS.length}: ${IMGS[i].name}…`);await new Promise(r=>setTimeout(r,20));
-  try{const c=await analyze(IMGS[i]);CACHE=Object.assign(c,{idx:i});IMGS[i].err=''}catch(e){IMGS[i].err='Não foi possível ler esta imagem';IMGS[i].seeds=[]}
-  thumbs()}
- busy=false;$('#rerun').disabled=false;const bad=IMGS.filter(r=>r.err).length;prog(`${IMGS.length} foto(s) analisada(s)${bad?` · ${bad} com erro`:''}.`);
- await pick(Math.min(from,IMGS.length-1),true)}
-async function pick(i,force){if(i<0||!IMGS[i])return;cur=i;sel=null;$('#det').hidden=true;
- if(force||!CACHE||CACHE.idx!==i){if(!(CACHE&&CACHE.idx===i)){prog('Abrindo foto…');try{CACHE=Object.assign(await analyze(IMGS[i]),{idx:i})}catch(e){CACHE=null}prog('')}}
- thumbs();renderAll()}
-function thumbs(){$('#thumbs').innerHTML=IMGS.map((r,i)=>`<div class="th${i===cur?' on':''}" data-i="${i}" role="button" tabindex="0" aria-label="Foto ${i+1}">${r.thumb?`<img src="${r.thumb}" alt="">`:'<div style="height:74px"></div>'}<span>${esc(r.name)}</span><span class="mut">${r.err?esc(r.err):r.seeds.length?(expOf(r)?`${count(r)} de ${expOf(r)}${count(r)===expOf(r)?' ✓':' ⚠'}`:count(r)+' sementes'):'…'}</span><button class="x" data-rm="${i}" aria-label="Remover foto">×</button></div>`).join('')}
 const expOf=r=>r.exp>0?r.exp:(S.expected>0?S.expected:0);
 const count=r=>r.seeds.reduce((t,s)=>t+(s.cls==='aglomerado'?s.est:s.cls==='borda'?0:1),0);
 
+/* ---------- arquivos ---------- */
+async function addFiles(files,stay){const list=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp)$/i.test(f.name));if(!list.length)return;
+ const first=IMGS.length;for(const f of list)IMGS.push({file:f,name:f.name,seeds:[],mmpo:f._mmpo||0});
+ await runAll(first);if(!stay)go('mapa')}
+async function runAll(from=0){if(busy)return;busy=true;$('#rerun').disabled=true;
+ for(let i=from;i<IMGS.length;i++){prog(`Analisando ${i+1} de ${IMGS.length}…`);await new Promise(r=>setTimeout(r,20));
+  try{const c=await analyze(IMGS[i]);CACHE=Object.assign(c,{idx:i});IMGS[i].err=''}catch(e){IMGS[i].err='Não foi possível ler esta imagem';IMGS[i].seeds=[]}
+  thumbs()}
+ busy=false;$('#rerun').disabled=false;const bad=IMGS.filter(r=>r.err).length;prog(`${IMGS.length} foto(s) analisada(s)${bad?` · ${bad} com erro`:''}`);
+ await pick(Math.min(from,IMGS.length-1),true)}
+async function pick(i,force){if(i<0||!IMGS[i])return;cur=i;sel=null;$('#det').hidden=true;
+ if(!(CACHE&&CACHE.idx===i)){prog('Abrindo foto…');try{CACHE=Object.assign(await analyze(IMGS[i]),{idx:i})}catch(e){CACHE=null}prog(`${IMGS.length} foto(s)`)}
+ thumbs();renderAll()}
+function thumbs(){$('#nothumbs').hidden=IMGS.length>0;$('#thumbs').innerHTML=IMGS.map((r,i)=>{const d=count(r),e=expOf(r);return`<div class="th${i===cur?' on':''}" data-i="${i}" role="button" tabindex="0" aria-label="Abrir foto ${i+1}">${r.thumb?`<img src="${r.thumb}" alt="">`:'<div style="aspect-ratio:4/3"></div>'}<span>${i+1}. ${esc(r.name)}</span><span class="${e&&d!==e?'bad':'mut'}">${r.err?esc(r.err):r.seeds.length?(e?`${d} de ${e}${d===e?' ✓':' ⚠'}`:d+' sementes'):'…'}</span><button class="x" data-rm="${i}" aria-label="Remover foto">×</button></div>`}).join('')}
+
 /* ---------- agregação ---------- */
-function list(){const rs=$('#scope').value==='cur'&&IMGS[cur]?[IMGS[cur]]:IMGS;const out=[];for(const r of rs)for(const s of r.seeds)out.push({r,s});return out}
+function scopeRecs(){return $('#scope').value==='cur'&&IMGS[cur]?[IMGS[cur]]:IMGS}
+function list(){const out=[];for(const r of scopeRecs())for(const s of r.seeds)out.push({r,s});return out}
 function agg(L){const g={n:0,m:0,c:{},mm:{},aglo:0,borda:0,att:0};for(const k of ORDER){g.c[k]=0;g.mm[k]=0}
  for(const {s} of L){if(s.cls==='aglomerado'){g.aglo+=s.est;continue}if(s.cls==='borda'){g.borda++;continue}g.n++;g.m+=s.mass;g.c[s.cls]++;g.mm[s.cls]+=s.mass;if(s.att)g.att++}
  g.pn=k=>g.n?g.c[k]/g.n*100:0;g.pm=k=>g.m?g.mm[k]/g.m*100:0;return g}
-function frame(g,sd){const v={arq:g.pm('ardido')+g.pm('queimado'),q:g.pm('queimado'),mof:g.pm('mofado')};v.av=v.arq+v.mof;v.verde=g.pm('esverdeado');v.part=g.pm('partido')+g.pm('quebrado');v.mei=g.pm('fragmento');
- const rows=[['Ardidos + queimados','arq'],['Queimados','q'],['Mofados','mof'],['Avariados (detectáveis)','av'],['Esverdeados','verde'],['Partidos, quebrados, amassados','part'],['Fragmentos (indicativo de ME&I)','mei']].map(([n,k])=>({n,k,v:v[k],lim:sd[k],ok:v[k]<=sd[k]}));return{rows,ok:rows.every(r=>r.ok)}}
-function bestFit(g){for(const k of ['g1t1','g1t2','g2'])if(frame(g,STD[k]).ok)return STD[k].n;return'Fora de tipo'}
+function frame(g,sd){let rows;
+ if(S.mat==='milho'){const v={arq:g.pm('ardido')+g.pm('queimado')+g.pm('mofado')};v.av=v.arq+g.pm('branca');v.part=g.pm('partido')+g.pm('quebrado');v.mei=g.pm('fragmento');
+  rows=[['Mofados + ardidos','arq'],['Avariados (detectáveis, inclui gessados)','av'],['Quebrados','part'],['Fragmentos (indicativo de ME&I)','mei']].map(([n,k])=>({n,k,v:v[k],lim:sd[k],ok:v[k]<=sd[k]}))}
+ else{const v={arq:g.pm('ardido')+g.pm('queimado'),q:g.pm('queimado'),mof:g.pm('mofado')};v.av=v.arq+v.mof;v.verde=g.pm('esverdeado');v.part=g.pm('partido')+g.pm('quebrado');v.mei=g.pm('fragmento');
+  rows=[['Ardidos + queimados','arq'],['Queimados','q'],['Mofados','mof'],['Avariados (detectáveis)','av'],['Esverdeados','verde'],['Partidos, quebrados, amassados','part'],['Fragmentos (indicativo de ME&I)','mei']].map(([n,k])=>({n,k,v:v[k],lim:sd[k],ok:v[k]<=sd[k]}))}
+ return{rows,ok:rows.every(r=>r.ok)}}
+function bestFit(g){const T=stdOf(),ks=S.mat==='milho'?['m1','m2','m3']:['g1t1','g1t2','g2'];for(const k of ks)if(frame(g,T[k]).ok)return T[k].n;return'Fora de tipo'}
+function cmp(){let det=0,inf=0,miss=0;const rs=scopeRecs();for(const r of rs){det+=count(r);const e=expOf(r);if(e)inf+=e;else miss++}return{det,inf,miss}}
 
-/* ---------- desenho do mapa ---------- */
+/* ---------- mapa ---------- */
 const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
 function draw(){const c=$('#map'),x=c.getContext('2d');if(!CACHE||!IMGS[cur]){c.width=10;c.height=10;return}
  const {w,h,cv,lab,cls,m}=CACHE,rec=IMGS[cur];if(c.width!==w||c.height!==h){c.width=w;c.height=h}
  if(view==='orig')x.drawImage(cv,0,0);
- else{const sd=cv.getContext('2d').getImageData(0,0,w,h).data,o=x.createImageData(w,h),od=o.data;const col=new Array(0);const lc=new Map();for(const s of rec.seeds)lc.set(s.l,hex(CL[s.cls][1]));const th=Math.max(1,Math.round(w/650));
+ else{const sd=cv.getContext('2d').getImageData(0,0,w,h).data,o=x.createImageData(w,h),od=o.data;const lc=new Map();for(const s of rec.seeds)lc.set(s.l,hex(CL[s.cls][1]));const th=Math.max(1,Math.round(w/650));
   for(let i=0,j=0;i<w*h;i++,j+=4){let r=sd[j],g=sd[j+1],b=sd[j+2];const l=lab[i],cc=l?lc.get(l):null;
    if(view==='mask'){r=g=b=m[i]?(cc?235:110):0}
    else if(view==='px'){if(cls[i]){const p=PX[cls[i]];r=p[0];g=p[1];b=p[2]}else if(cc){r*=.35;g*=.35;b*=.35}else{const y=(r+g+b)/3*.3;r=g=b=y}}
@@ -368,66 +444,99 @@ function draw(){const c=$('#map'),x=c.getContext('2d');if(!CACHE||!IMGS[cur]){c.
  if(sel){x.strokeStyle='#fff';x.lineWidth=Math.max(2,w/400);x.setLineDash([8,6]);x.strokeRect(sel.x0-6,sel.y0-6,sel.x1-sel.x0+12,sel.y1-sel.y0+12);x.setLineDash([])}
  if(calib){x.fillStyle='#ff2e7e';for(const p of calib.pts){x.beginPath();x.arc(p[0],p[1],Math.max(5,w/200),0,7);x.fill()}if(calib.pts.length===2){x.strokeStyle='#ff2e7e';x.lineWidth=Math.max(2,w/500);x.beginPath();x.moveTo(...calib.pts[0]);x.lineTo(...calib.pts[1]);x.stroke()}}}
 function legend(){const items=view==='px'?PXN.slice(1).map((n,i)=>[n,'rgb('+PX[i+1].join(',')+')']):view==='cls'?ORDER.concat('aglomerado').map(k=>CL[k]):[];
- $('#leg').innerHTML=items.map(([n,c])=>`<span><i style="background:${c}"></i>${esc(n)}</span>`).join('')+(view==='cls'?'<span><i style="background:#ffd400"></i>Número amarelo = normal com atenção</span>':'')}
+ $('#leg').innerHTML=items.map(([n,c])=>`<span><span class="sw" style="background:${c}"></span>${esc(n)}</span>`).join('')+(view==='cls'?'<span><span class="sw" style="background:#ffd400"></span>Número amarelo = normal com atenção</span>':'')}
+function mapSide(){const r=IMGS[cur];$('#mapname').textContent=r?`Foto ${cur+1} de ${IMGS.length}`:'Nenhuma foto';$('#prev').disabled=cur<=0;$('#next').disabled=cur>=IMGS.length-1;
+ if(!r){$('#mapbars').innerHTML='';return}const g=agg(r.seeds.map(s=>({r,s})));const ks=ORDER.filter(k=>g.c[k]);const mx=Math.max(1,...ks.map(k=>g.c[k]));
+ $('#mapbars').innerHTML=ks.map(k=>`<div class="bar"><span><span class="sw" style="background:${CL[k][1]}"></span>${CL[k][0]}</span><span class="num">${g.c[k]} · ${pc(g.pn(k))}</span><span class="t"><i style="width:${g.c[k]/mx*100}%;background:${CL[k][1]}"></i></span></div>`).join('')||'<p class="sm mut">Nenhuma semente.</p>';
+ $('#expcur').value=r.exp?r.exp:'';$('#expcur').placeholder=S.expected?String(S.expected):'ex.: 100';
+ const d=count(r),e=expOf(r);$('#expmsg').innerHTML=!e?`<span class="mut">Detectadas: ${d}</span>`:`Detectadas <b class="num">${d}</b> de ${e} · ${d===e?'<span class="good">confere</span>':`<span class="bad">${d>e?'+':''}${d-e} (${f1(d/e*100)}%)</span>`}`}
 
 /* ---------- ficha da semente ---------- */
 function detail(s){const rec=IMGS[cur],sc=scaleOf(rec),u=sc?'mm':'px',k=sc||1;$('#det').hidden=false;
- const cc=$('#crop'),x=cc.getContext('2d'),bw=s.x1-s.x0+1,bh=s.y1-s.y0+1,side=Math.max(bw,bh)*1.25,sx=s.x-side/2,sy=s.y-side/2;x.fillStyle='#1a1d22';x.fillRect(0,0,150,150);x.drawImage(CACHE.cv,sx,sy,side,side,0,0,150,150);
- const fr=s.f.slice(1).map((v,i)=>({n:PXN[i+1],v:v*100,c:'rgb('+PX[i+1].join(',')+')'})).sort((a,b)=>b.v-a.v);
- $('#dett').innerHTML=`<h3>Semente ${s.cls==='aglomerado'?'(grupo)':'nº '+s.n} · <span style="color:${CL[s.cls][1]==='#ffffff'?'inherit':CL[s.cls][1]}">${CL[s.cls][0]}</span></h3>${s.att?'<p class="sm" style="margin:0 0 6px"><b>Atenção:</b> tem área alterada abaixo do limite de defeito.</p>':''}
- <p class="sm num" style="margin:0 0 8px">${f2(s.len*k)} × ${f2(s.wid*k)} ${u} · área ${sc?f2(s.area*k*k)+' mm²':Math.round(s.area)+' px'} · ${f2(s.rel)}× a mediana · solidez ${f2(s.sol)} · circularidade ${f2(s.circ)}</p>
- <div class="bars">${fr.map(r=>`<div class="bar"><span><span class="sw" style="background:${r.c}"></span>${r.n}</span><span class="num">${pc(r.v)}</span><span class="t"><i style="width:${Math.min(100,r.v)}%;background:${r.c}"></i></span></div>`).join('')}</div>`}
+ const cc=$('#crop'),x=cc.getContext('2d'),side=Math.max(s.x1-s.x0+1,s.y1-s.y0+1)*1.25;x.fillStyle='#1a1d22';x.fillRect(0,0,150,150);x.drawImage(CACHE.cv,s.x-side/2,s.y-side/2,side,side,0,0,150,150);
+ const fr=s.f.slice(1).map((v,i)=>({n:PXN[i+1],v:v*100,c:'rgb('+PX[i+1].join(',')+')'})).filter(r=>r.v>=.5).sort((a,b)=>b.v-a.v);
+ fr.push({n:'Em estrias (linhas finas)',v:s.thin,c:CL.estriada[1]},{n:'Em manchas',v:s.blob,c:CL.manchado[1]});
+ $('#dett1').innerHTML=`<h3>${s.cls==='aglomerado'?'Grupo encostado':'Semente nº '+s.n}</h3><p style="margin:0 0 4px"><span class="sw" style="background:${CL[s.cls][1]}"></span><b>${CL[s.cls][0]}</b></p>${s.att?'<p class="sm" style="margin:0 0 4px"><b>Atenção:</b> área alterada abaixo do limite de defeito.</p>':''}<p class="sm num" style="margin:0">${f2(s.len*k)} × ${f2(s.wid*k)} ${u}<br>área ${sc?f2(s.area*k*k)+' mm²':Math.round(s.area)+' px'} · ${f2(s.rel)}× mediana<br>solidez ${f2(s.sol)}</p>`;
+ $('#dett2').innerHTML=`<div class="bars">${fr.map(r=>`<div class="bar"><span><span class="sw" style="background:${r.c}"></span>${r.n}</span><span class="num">${pc(r.v)}</span><span class="t"><i style="width:${Math.min(100,r.v)}%;background:${r.c}"></i></span></div>`).join('')}</div>`}
 
-/* ---------- ficha e tabelas ---------- */
-function cmp(){const rs=$('#scope').value==='cur'&&IMGS[cur]?[IMGS[cur]]:IMGS;let det=0,inf=0,miss=0;for(const r of rs){det+=count(r);const e=expOf(r);if(e)inf+=e;else miss++}return{det,inf,miss,n:rs.length}}
-function cntUI(){const r=IMGS[cur];$('#expcur').value=r&&r.exp?r.exp:'';$('#expcur').placeholder=S.expected?String(S.expected):'ex.: 100';$('#expall').value=S.expected||'';
- const m=$('#expmsg');if(!r||!r.seeds.length){m.textContent='';return}const d=count(r),e=expOf(r);if(!e){m.innerHTML=`<span class="mut">Detectadas: ${d}</span>`;return}const df=d-e;m.innerHTML=`Detectadas <b class="num">${d}</b> de ${e} · ${df===0?'<span class="good">contagem confere</span>':`<span class="bad">${df>0?'+':''}${df} (${f1(d/e*100)}%)</span>`}`}
-function renderAll(){draw();legend();cntUI();const L=list(),g=agg(L),sd=STD[S.std],fr=frame(g,sd);
- $('#verd').innerHTML=!g.n?'<div class="verd no"><b>Nenhuma semente encontrada</b><span class="sm">Envie uma foto com fundo contrastante.</span></div>':`<div class="verd ${fr.ok?'ok':'no'}"><b>${fr.ok?'Dentro de '+esc(sd.n):'Fora do limite de '+esc(sd.n)}</b><span class="sm">Melhor enquadramento estimado: <b>${bestFit(g)}</b>${fr.ok?'':' · excedido: '+fr.rows.filter(r=>!r.ok).map(r=>r.n.toLowerCase()).join(', ')}</span></div>`;
- const lens=L.filter(o=>!['borda','aglomerado','fragmento'].includes(o.s.cls));
- $('#kp').innerHTML=`<div><span class="sm mut">Sementes</span><b>${g.n}</b></div><div><span class="sm mut">Defeituosas</span><b>${g.n?pc((g.n-g.c.normal)/g.n*100):'–'}</b></div><div><span class="sm mut">Fotos</span><b>${$('#scope').value==='cur'?1:IMGS.length}</b></div>`+(()=>{const c=cmp();if(!c.inf)return'';const df=c.det-c.inf;return`<div style="grid-column:1/-1"><span class="sm mut">Contagem: detectadas × colocadas${c.miss?` (${c.miss} foto(s) sem número informado)`:''}</span><b class="num ${df===0?'good':'bad'}" style="font-size:19px">${c.det} de ${c.inf} · ${df===0?'confere':(df>0?'+':'')+df+' ('+f1(c.det/c.inf*100)+'%)'}</b></div>`})()+(g.aglo||g.borda||g.att?`<div style="grid-column:1/-1" class="sm">${g.att?`${g.att} normais com atenção. `:''}${g.aglo?`≈${g.aglo} sementes encostadas ficaram fora da conta. `:''}${g.borda?`${g.borda} objeto(s) cortado(s) na borda ou alongado(s) foram ignorados.`:''}</div>`:'');
+/* ---------- resultado ---------- */
+function renderAll(){draw();legend();mapSide();$('#expall').value=S.expected||'';
+ const L=list(),g=agg(L),sd=stdOf()[S.std],fr=frame(g,sd);$('#limt').textContent=`Limites da ${MAT[S.mat].norma} (${MAT[S.mat].n.toLowerCase()})`;$('#limnote').textContent=S.mat==='milho'?'No milho, as muito brancas entram como gessados nos avariados. Vermelhas, estriadas e manchadas aparecem nas classes, mas não entram nos limites.':'Vermelhas, muito brancas, estriadas e manchadas aparecem nas classes, mas não entram nos limites da IN 11.';
+ $('#verd').innerHTML=!g.n?'<div class="verd no"><b>Nenhuma semente encontrada</b><span class="sm">Envie uma foto com fundo contrastante na tela Fotos.</span></div>':`<div class="verd ${fr.ok?'ok':'no'}"><b>${fr.ok?'Dentro de '+esc(sd.n):'Fora do limite de '+esc(sd.n)}</b><span class="sm">Melhor enquadramento estimado: <b>${bestFit(g)}</b>${fr.ok?'':' · excedido: '+fr.rows.filter(r=>!r.ok).map(r=>r.n.toLowerCase()).join(', ')}</span></div>`;
+ const c=cmp(),df=c.det-c.inf;
+ $('#kp').innerHTML=`<div><span class="sm mut">Sementes</span><b>${g.n}</b></div><div><span class="sm mut">Defeituosas</span><b>${g.n?pc((g.n-g.c.normal)/g.n*100):'–'}</b></div><div><span class="sm mut">Contagem</span><b class="${c.inf?(df===0?'good':'bad'):''}">${c.inf?`${c.det}/${c.inf}`:c.det}</b></div><div><span class="sm mut">Fotos</span><b>${scopeRecs().length}</b></div>`+(g.aglo||g.borda||g.att||c.miss&&c.inf?`<div style="grid-column:1/-1" class="sm">${g.att?`${g.att} normais com atenção. `:''}${g.aglo?`≈${g.aglo} sementes encostadas ficaram fora da conta. `:''}${g.borda?`${g.borda} objeto(s) ignorado(s) (borda, etiqueta ou alongado). `:''}${c.miss&&c.inf?`${c.miss} foto(s) sem quantidade informada.`:''}</div>`:'');
  const mx=Math.max(1,...ORDER.map(k=>g.pn(k)));
  $('#bars').innerHTML=ORDER.map(k=>`<div class="bar"><span><span class="sw" style="background:${CL[k][1]}"></span>${CL[k][0]}</span><span class="num">${g.c[k]} · ${pc(g.pn(k))} · ${pc(g.pm(k))}</span><span class="t"><i style="width:${g.pn(k)/mx*100}%;background:${CL[k][1]}"></i></span></div>`).join('');
  $('#lim').innerHTML='<thead><tr><th>Item</th><th class="r">Amostra</th><th class="r">Máx.</th></tr></thead><tbody>'+fr.rows.map(r=>`<tr><td>${esc(r.n)}</td><td class="r num ${r.ok?'good':'bad'}">${pc(r.v)}</td><td class="r num">${f1(r.lim)}%</td></tr>`).join('')+'</tbody>';
- sizes(lens);table(L);laudo(g,fr,lens);
- const T=active()?Object.assign({},S,active().th):S;$('#critx').textContent=`queimado ≥ ${T.tq}%, ardido + queimado ≥ ${T.ta}%, mofado ≥ ${T.tm}%, esverdeado ≥ ${T.tv}%, púrpura ≥ ${T.tp}%; abaixo disso, com ${T.att}% ou mais de área alterada, a semente fica como normal com atenção.`;
- $('#cp1').textContent=f2(S.frag)+'×';$('#cp2').textContent=f2(S.part)+'×';$('#cp3').textContent=f2(S.sol)}
-
-let HV=[];
-function stats(a){if(!a.length)return null;const m=a.reduce((t,v)=>t+v,0)/a.length,sdv=Math.sqrt(a.reduce((t,v)=>t+(v-m)**2,0)/Math.max(1,a.length-1));return{m,sd:sdv,cv:m?sdv/m*100:0,min:Math.min(...a),max:Math.max(...a)}}
-function sizes(L){const allmm=L.length&&L.every(o=>scaleOf(o.r)),u=allmm?'mm':'px';const len=L.map(o=>o.s.len*(allmm?scaleOf(o.r):1)),wid=L.map(o=>o.s.wid*(allmm?scaleOf(o.r):1));HV={v:len,u};drawHist();
- const a=stats(len),b=stats(wid),fm=v=>allmm?f2(v):Math.round(v);
- $('#sizes').innerHTML=a?`Comprimento: média <b class="num">${fm(a.m)} ${u}</b> (DP ${fm(a.sd)}, CV ${f1(a.cv)}%, de ${fm(a.min)} a ${fm(a.max)}). Largura: média <b class="num">${fm(b.m)} ${u}</b> (DP ${fm(b.sd)}, CV ${f1(b.cv)}%).${allmm?'':' Calibre a escala para ver em milímetros.'}`:'';
- const P=[[7,1e9,'Retida na 7,0 mm'],[6.5,7,'Retida na 6,5 mm'],[6,6.5,'Retida na 6,0 mm'],[5.5,6,'Retida na 5,5 mm'],[0,5.5,'Passa na 5,5 mm (fundo)']];
- $('#pen').innerHTML=allmm&&wid.length?P.map(([lo,hi,n])=>{const c=wid.filter(v=>v>=lo&&v<hi).length,p=c/wid.length*100;return`<div class="bar"><span>${n}</span><span class="num">${c} · ${pc(p)}</span><span class="t"><i style="width:${p}%;background:var(--pr)"></i></span></div>`}).join('')+'<p class="sm mut" style="margin:4px 0 0">Estimado pela largura medida na foto.</p>':'<p class="sm mut" style="margin:0">Disponível depois de calibrar a escala.</p>'}
-const svg=$('#hist');
-function drawHist(){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const v=HV.v||[];if(!v.length){svg.innerHTML='';return}
- const mn=Math.min(...v),mx=Math.max(...v),nb=W<520?10:16,bw=(mx-mn)/nb||1,cnt=new Array(nb).fill(0);for(const x of v)cnt[Math.min(nb-1,Math.floor((x-mn)/bw))]++;
- const top=Math.max(...cnt),pl=34,pb=30,pt=14,gw=(W-pl-8)/nb,fm=x=>HV.u==='mm'?f1(x):Math.round(x);
- let s=`<text x="${pl}" y="11" font-size="12.5" fill="currentColor" opacity=".7">Comprimento (${HV.u}) · nº de sementes</text>`;
- for(let i=0;i<=4;i++){const y=pt+(H-pt-pb)*(1-i/4);s+=`<line x1="${pl}" x2="${W-8}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".12"/><text x="${pl-6}" y="${y+4}" font-size="12" text-anchor="end" fill="currentColor" opacity=".7">${Math.round(top*i/4)}</text>`}
- cnt.forEach((c,i)=>{const bh=(H-pt-pb)*c/top;s+=`<rect x="${pl+i*gw+1}" y="${H-pb-bh}" width="${gw-2}" height="${bh}" rx="2" fill="var(--pr)"/>`});
- const ticks=W<520?3:5;for(let i=0;i<ticks;i++){const x=mn+(mx-mn)*i/(ticks-1);s+=`<text x="${pl+(W-pl-8)*i/(ticks-1)}" y="${H-10}" font-size="12" text-anchor="${i===0?'start':i===ticks-1?'end':'middle'}" fill="currentColor" opacity=".75">${fm(x)}</text>`}
- svg.innerHTML=s}
-const histRO=new ResizeObserver(drawHist);histRO.observe(svg);
+ table(L);laudo(g,fr);
+ const T=thr();$('#critx').textContent=`queimada ≥ ${T.tq}% da área; ardida + queimada ≥ ${T.ta}%; mofada ≥ ${T.tm}%; muito branca ≥ ${T.tb}%; vermelha ≥ ${T.tr}%; esverdeada ≥ ${T.tv}%; estriada com ≥ ${T.te}% em linhas finas; manchada com ≥ ${T.ts}% em manchas ou ≥ ${T.tp}% púrpura. Abaixo disso, com ${T.att}% ou mais alterado, fica normal com atenção. Defeito de cor vem antes da forma, como nas normas.`;
+ $('#cp1').textContent=f2(S.frag)+'×';$('#cp2').textContent=f2(S.part)+'×';$('#cp3').textContent=f2(S.sol);
+ const r=IMGS[cur];$('#calinfo').textContent=r?(r.mmpo?`Foto aberta calibrada: ${f2(scaleOf(r))} mm por pixel analisado.`:S.fieldmm?`Usando ${S.fieldmm} mm de largura de campo.`:'Sem escala: medidas em pixels.'):'';
+ if(SCR==='graficos')charts()}
 
 function table(L){const ks=['todos',...ORDER,'aglomerado','atencao'];const nm=k=>k==='todos'?'Todas':k==='atencao'?'Normal com atenção':CL[k][0];
- const cf=k=>k==='todos'?L.length:k==='atencao'?L.filter(o=>o.s.att).length:L.filter(o=>o.s.cls===k).length;
+ const cf=k=>k==='todos'?L.filter(o=>o.s.cls!=='borda').length:k==='atencao'?L.filter(o=>o.s.att).length:L.filter(o=>o.s.cls===k).length;
  $('#chips').innerHTML=ks.filter(k=>k==='todos'||cf(k)).map(k=>`<button data-f="${k}" aria-pressed="${filt===k}">${nm(k)} <span class="mut">${cf(k)}</span></button>`).join('');
  const F=L.filter(o=>o.s.cls!=='borda'&&(filt==='todos'||(filt==='atencao'?o.s.att:o.s.cls===filt)));const lim=showAll?F.length:300;
- $('#tb').innerHTML=F.slice(0,lim).map(({r,s})=>{const sc=scaleOf(r),k=sc||1,fm=v=>sc?f2(v):Math.round(v);const ri=IMGS.indexOf(r);return`<tr data-r="${ri}" data-l="${s.l}" class="${sel===s?'on':''}"><td class="num">${s.cls==='aglomerado'?'≈'+s.est:s.n}</td><td>${ri+1}</td><td><span class="sw" style="background:${CL[s.cls][1]}"></span>${CL[s.cls][0]}${s.att?' ⚠':''}</td><td class="r num">${fm(s.len*k)}</td><td class="r num">${fm(s.wid*k)}</td><td class="r num">${sc?f2(s.area*k*k):Math.round(s.area)}</td><td class="r num">${f2(s.sol)}</td><td class="r num">${f1(s.f[3]*100)}</td><td class="r num">${f1(s.f[4]*100)}</td><td class="r num">${f1(s.f[2]*100)}</td><td class="r num">${f1(s.f[5]*100)}</td><td class="r num">${f1(s.f[6]*100)}</td></tr>`}).join('')||'<tr><td colspan="12" class="mut">Nada nesta classe.</td></tr>';
+ $('#tb').innerHTML=F.slice(0,lim).map(({r,s})=>{const sc=scaleOf(r),k=sc||1,fm=v=>sc?f2(v):Math.round(v);const ri=IMGS.indexOf(r);return`<tr data-r="${ri}" data-l="${s.l}" class="${sel===s?'on':''}"><td class="num">${s.cls==='aglomerado'?'≈'+s.est:s.n}</td><td>${ri+1}</td><td><span class="sw" style="background:${CL[s.cls][1]}"></span>${CL[s.cls][0]}${s.att?' ⚠':''}</td><td class="r num">${fm(s.len*k)}</td><td class="r num">${fm(s.wid*k)}</td><td class="r num">${f1(s.f[3]*100)}</td><td class="r num">${f1(s.f[4]*100)}</td><td class="r num">${f1(s.f[2]*100)}</td><td class="r num">${f1(s.f[5]*100)}</td><td class="r num">${f1(s.f[7]*100)}</td><td class="r num">${f1(s.f[8]*100)}</td><td class="r num">${f1(s.thin)}</td><td class="r num">${f1(s.blob)}</td></tr>`}).join('')||'<tr><td colspan="13" class="mut">Nada nesta classe.</td></tr>';
  $('#more').innerHTML=F.length>lim?`<button class="btn" id="showall" style="margin-top:10px">Mostrar as ${F.length} linhas</button>`:'';
- const u=L.length&&L.every(o=>scaleOf(o.r))?'mm (área mm²)':'px';$('#tb').closest('table').querySelector('th:nth-child(4)').textContent='Compr. '+(u.startsWith('mm')?'mm':'px')}
+ $('#thc').textContent='Compr. '+(L.length&&L.every(o=>scaleOf(o.r))?'mm':'px')}
 
-function laudo(g,fr,lens){const sd=STD[S.std],d=new Date(),dt=d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
- const a=stats(lens.map(o=>o.s.len*(scaleOf(o.r)||1)));const u=lens.length&&lens.every(o=>scaleOf(o.r))?'mm':'px';
- const t=[`LAUDO DE AVALIAÇÃO DE SEMENTES POR IMAGEM`,`Data: ${dt}`,`Fotos analisadas: ${$('#scope').value==='cur'?1:IMGS.length} · Sementes classificadas: ${g.n}`,(()=>{const c=cmp();if(!c.inf)return'';const df=c.det-c.inf;return`Contagem: ${c.det} detectadas de ${c.inf} colocadas (${df===0?'confere':(df>0?'+':'')+df+', '+f1(c.det/c.inf*100)+'%'})${c.miss?` · ${c.miss} foto(s) sem número informado`:''}`})(),'',`RESULTADO (${sd.n}, IN 11/2007): ${fr.ok?'DENTRO DO LIMITE':'FORA DO LIMITE'}`,`Melhor enquadramento estimado: ${bestFit(g)}`,'','CLASSES (nº · % número · % massa estimada)',...ORDER.map(k=>`- ${CL[k][0]}: ${g.c[k]} · ${pc(g.pn(k))} · ${pc(g.pm(k))}`),g.att?`- Normais com atenção (alteração abaixo do limite): ${g.att}`:'','','COMPARAÇÃO COM OS LIMITES (% massa)',...fr.rows.map(r=>`- ${r.n}: ${pc(r.v)} (máx. ${f1(r.lim)}%) ${r.ok?'OK':'EXCEDIDO'}`),'',a?`TAMANHO: comprimento médio ${u==='mm'?f2(a.m):Math.round(a.m)} ${u}, CV ${f1(a.cv)}%`:'',g.aglo?`Observação: ≈${g.aglo} sementes encostadas não entraram na conta.`:'','',(()=>{const P=active(),T=P?Object.assign({},S,P.th):S;return`Critérios${P?' (perfil calibrado: '+S.prof+')':' (regras padrão)'}: ardido+queimado ≥ ${T.ta}% da área, queimado ≥ ${T.tq}%, mofado ≥ ${T.tm}%, esverdeado ≥ ${T.tv}%, púrpura ≥ ${T.tp}%.`})(),'Triagem por imagem do tegumento: defeitos internos (fermentados, germinados, danificados, imaturos, chochos) e umidade exigem análise manual.'].filter((x,i,arr)=>x!==''||arr[i-1]!=='');
+function stats(a){if(!a.length)return null;const m=a.reduce((t,v)=>t+v,0)/a.length,sdv=Math.sqrt(a.reduce((t,v)=>t+(v-m)**2,0)/Math.max(1,a.length-1));return{m,sd:sdv,cv:m?sdv/m*100:0,min:Math.min(...a),max:Math.max(...a)}}
+function laudo(g,fr){const sd=stdOf()[S.std],d=new Date(),dt=d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+ const lens=list().filter(o=>!['borda','aglomerado','fragmento'].includes(o.s.cls));const allmm=lens.length&&lens.every(o=>scaleOf(o.r));const a=stats(lens.map(o=>o.s.len*(allmm?scaleOf(o.r):1)));const u=allmm?'mm':'px';
+ const c=cmp(),T=thr(),P=active();
+ const t=[`LAUDO DE AVALIAÇÃO DE SEMENTES POR IMAGEM`,`Data: ${dt}`,`Fotos analisadas: ${scopeRecs().length} · Sementes classificadas: ${g.n}`,c.inf?`Contagem: ${c.det} detectadas de ${c.inf} colocadas (${c.det===c.inf?'confere':(c.det>c.inf?'+':'')+(c.det-c.inf)+', '+f1(c.det/c.inf*100)+'%'})${c.miss?` · ${c.miss} foto(s) sem número informado`:''}`:'','',`Matéria: ${MAT[S.mat].n} · Receita: ${(recById(S.rec)||{}).n||'—'}`,'',`RESULTADO (${sd.n}, ${MAT[S.mat].norma}): ${fr.ok?'DENTRO DO LIMITE':'FORA DO LIMITE'}`,`Melhor enquadramento estimado: ${bestFit(g)}`,'','CLASSES (nº · % número · % massa estimada)',...ORDER.map(k=>`- ${CL[k][0]}: ${g.c[k]} · ${pc(g.pn(k))} · ${pc(g.pm(k))}`),g.att?`- Normais com atenção: ${g.att}`:'','','COMPARAÇÃO COM OS LIMITES (% massa)',...fr.rows.map(r=>`- ${r.n}: ${pc(r.v)} (máx. ${f1(r.lim)}%) ${r.ok?'OK':'EXCEDIDO'}`),'',a?`TAMANHO: comprimento médio ${allmm?f2(a.m):Math.round(a.m)} ${u}, CV ${f1(a.cv)}%`:'',g.aglo?`Observação: ≈${g.aglo} sementes encostadas não entraram na conta.`:'','',`Critérios${P?' (perfil calibrado: '+S.prof+')':' (regras padrão)'}: queimada ≥ ${T.tq}%, ardida+queimada ≥ ${T.ta}%, mofada ≥ ${T.tm}%, muito branca ≥ ${T.tb}%, vermelha ≥ ${T.tr}%, esverdeada ≥ ${T.tv}%, estrias ≥ ${T.te}%, manchas ≥ ${T.ts}% da área.`,'Triagem por imagem do tegumento: defeitos internos (fermentados, germinados, danificados, imaturos, chochos) e umidade exigem análise manual.'].filter((x,i,arr)=>x!==''||arr[i-1]!=='');
  $('#laudo').textContent=t.join('\n')}
 
+/* ---------- gráficos ---------- */
+const sizeOK=()=>{const L=list().filter(o=>!['borda','aglomerado','fragmento'].includes(o.s.cls));return{L,mm:L.length&&L.every(o=>scaleOf(o.r))}};
+function nice(v){if(v<=0)return 1;const p=10**Math.floor(Math.log10(v)),r=v/p;return(r<=1?1:r<=2?2:r<=5?5:10)*p}
+function axes(W,H,pl,pb,pt,pr,xmin,xmax,ymin,ymax,xl,yl,fx,fy){const X=v=>pl+(v-xmin)/(xmax-xmin||1)*(W-pl-pr),Y=v=>H-pb-(v-ymin)/(ymax-ymin||1)*(H-pb-pt);let s='';const nt=W<420?3:5;
+ for(let i=0;i<=4;i++){const v=ymin+(ymax-ymin)*i/4,y=Y(v);s+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".1"/><text x="${pl-6}" y="${y+4}" font-size="12" text-anchor="end" fill="currentColor" opacity=".7">${fy(v)}</text>`}
+ for(let i=0;i<nt;i++){const v=xmin+(xmax-xmin)*i/(nt-1);s+=`<text x="${X(v)}" y="${H-pb+16}" font-size="12" text-anchor="${i===0?'start':i===nt-1?'end':'middle'}" fill="currentColor" opacity=".75">${fx(v)}</text>`}
+ s+=`<text x="${W-pr}" y="${H-2}" font-size="12" text-anchor="end" fill="currentColor" opacity=".7">${esc(xl)}</text><text x="${pl}" y="${pt-4}" font-size="12" fill="currentColor" opacity=".7">${esc(yl)}</text>`;return{X,Y,s}}
+function scatter(svg,pts,xl,yl,fx,fy){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;if(!pts.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="14">Sem dados</text>`;return}
+ let x0=Math.min(...pts.map(p=>p.x)),x1=Math.max(...pts.map(p=>p.x)),y0=Math.min(...pts.map(p=>p.y)),y1=Math.max(...pts.map(p=>p.y));const dx=(x1-x0)*.08||1,dy=(y1-y0)*.08||1;x0-=dx;x1+=dx;y0-=dy;y1+=dy;
+ const A=axes(W,H,40,34,18,10,x0,x1,y0,y1,xl,yl,fx,fy);const r=W<420?3.5:4.5;
+ svg.innerHTML=A.s+pts.map(p=>`<circle cx="${A.X(p.x).toFixed(1)}" cy="${A.Y(p.y).toFixed(1)}" r="${r}" fill="${p.c}" stroke="rgba(0,0,0,.35)" stroke-width=".8" opacity=".9"/>`).join('')}
+function charts(){const L=list(),g=agg(L),rs=scopeRecs();$('#gscope').textContent=`${g.n} sementes · ${rs.length} foto(s)`;
+ /* rosca */
+ const items=ORDER.filter(k=>g.c[k]).map(k=>({k,v:g.c[k]}));const sv=$('#g-donut'),W=sv.clientWidth,H=sv.clientHeight;
+ if(W){const R=Math.min(W,H)/2-4,r0=R*.62,cx=W/2,cy=H/2;let a=-Math.PI/2,s='';const tot=items.reduce((t,i)=>t+i.v,0)||1;
+  for(const it of items){const da=it.v/tot*Math.PI*2;if(items.length===1){s+=`<circle cx="${cx}" cy="${cy}" r="${(R+r0)/2}" fill="none" stroke="${CL[it.k][1]}" stroke-width="${R-r0}"/>`;break}const a2=a+da,lg=da>Math.PI?1:0,p=(rr,an)=>`${(cx+rr*Math.cos(an)).toFixed(1)},${(cy+rr*Math.sin(an)).toFixed(1)}`;
+   s+=`<path d="M${p(R,a)} A${R},${R} 0 ${lg} 1 ${p(R,a2)} L${p(r0,a2)} A${r0},${r0} 0 ${lg} 0 ${p(r0,a)}Z" fill="${CL[it.k][1]}" stroke="var(--card)" stroke-width="1.5"/>`;a=a2}
+  s+=`<text x="${cx}" y="${cy-2}" text-anchor="middle" font-size="26" font-weight="700" fill="currentColor">${g.n}</text><text x="${cx}" y="${cy+18}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">sementes</text>`;sv.innerHTML=g.n?s:''}
+ $('#g-donutleg').innerHTML=items.map(it=>`<div class="bar"><span><span class="sw" style="background:${CL[it.k][1]}"></span>${CL[it.k][0]}</span><span class="num">${it.v} · ${pc(g.pn(it.k))}</span></div>`).join('')||'<p class="sm mut">Sem dados.</p>';
+ /* por foto */
+ $('#g-stack').innerHTML=rs.map((r,i)=>{const gg=agg(r.seeds.map(s=>({r,s})));return`<div class="r1"><span class="num">Foto ${IMGS.indexOf(r)+1}</span><div class="sb" title="${esc(r.name)}">${ORDER.filter(k=>gg.c[k]).map(k=>`<i style="width:${gg.pn(k)}%;background:${CL[k][1]}" title="${CL[k][0]} ${pc(gg.pn(k))}"></i>`).join('')}</div></div>`}).join('')||'<p class="sm mut">Sem dados.</p>';
+ /* contagem */
+ const mxc=Math.max(1,...rs.map(r=>Math.max(count(r),expOf(r))));
+ $('#g-count').innerHTML=rs.map(r=>{const d=count(r),e=expOf(r);return`<div class="r1"><span class="num">Foto ${IMGS.indexOf(r)+1}</span><div class="two"><i style="width:${d/mxc*100}%;background:var(--pr)"></i><i style="width:${e/mxc*100}%;background:var(--mut);opacity:.5"></i></div><span class="num sm ${e&&d!==e?'bad':''}">${d}${e?' / '+e:''}</span></div>`}).join('')+(rs.length?'<p class="sm mut" style="margin:4px 0 0"><span class="sw" style="background:var(--pr)"></span>detectadas <span class="sw" style="background:var(--mut);opacity:.5;margin-left:10px"></span>colocadas</p>':'<p class="sm mut">Sem dados.</p>');
+ /* histograma */
+ const {L:LS,mm}=sizeOK(),u=mm?'mm':'px',sc=o=>mm?scaleOf(o.r):1,len=LS.map(o=>o.s.len*sc(o)),wid=LS.map(o=>o.s.wid*sc(o));const fm=v=>mm?f1(v):Math.round(v);
+ const hs=$('#g-hist'),HW=hs.clientWidth,HH=hs.clientHeight;$('#g-hsub').textContent=`Distribuição em ${u}${mm?'':' (calibre a escala em Ajustes para ver em mm)'}`;
+ if(HW){if(!len.length)hs.innerHTML='';else{const mn=Math.min(...len),mx2=Math.max(...len),nb=HW<520?10:16,bw=(mx2-mn)/nb||1,cn=new Array(nb).fill(0);for(const v of len)cn[Math.min(nb-1,Math.floor((v-mn)/bw))]++;const tp=nice(Math.max(...cn));
+  const A=axes(HW,HH,34,34,18,8,mn,mx2+bw*0,0,tp,`comprimento (${u})`,'nº de sementes',fm,v=>Math.round(v));const gw=(HW-42)/nb;
+  hs.innerHTML=A.s+cn.map((c,i)=>{const y=A.Y(c);return`<rect x="${34+i*gw+1}" y="${y}" width="${Math.max(1,gw-2)}" height="${HH-34-y}" rx="2" fill="var(--pr)"/>`}).join('')}}
+ const a=stats(len),b=stats(wid);$('#sizes').innerHTML=a?`Comprimento: média <b class="num">${fm(a.m)} ${u}</b> (DP ${fm(a.sd)}, CV ${f1(a.cv)}%). Largura: média <b class="num">${fm(b.m)} ${u}</b> (DP ${fm(b.sd)}, CV ${f1(b.cv)}%).`:'';
+ scatter($('#g-size'),LS.map(o=>({x:o.s.len*sc(o),y:o.s.wid*sc(o),c:CL[o.s.cls][1]})),`comprimento (${u})`,`largura (${u})`,fm,fm);
+ scatter($('#g-color'),L.filter(o=>!['borda','aglomerado'].includes(o.s.cls)).map(o=>({x:Math.hypot(o.s.mA,o.s.mB),y:o.s.mL,c:CL[o.s.cls][1]})),'intensidade da cor (croma)','brilho (L*)',v=>Math.round(v),v=>Math.round(v));
+ const pe=MAT[S.mat].pen,PN=pe.map(([v,n],i)=>[v,i?pe[i-1][0]:1e9,'Retida na '+n]).concat([[0,pe[pe.length-1][0],'Passa na '+pe[pe.length-1][1]+' (fundo)']]);
+ $('#pen').innerHTML=mm&&wid.length?PN.map(([lo,hi,n])=>{const c=wid.filter(v=>v>=lo&&v<hi).length,p=c/wid.length*100;return`<div class="bar"><span>${n}</span><span class="num">${c} · ${pc(p)}</span><span class="t"><i style="width:${p}%;background:var(--pr)"></i></span></div>`}).join(''):'<p class="sm mut" style="margin:0">Disponível depois de calibrar a escala em Ajustes.</p>'}
+const gRO=new ResizeObserver(()=>{if(SCR==='graficos')charts()});gRO.observe($('#gg'));
+
 /* ---------- configuração ---------- */
-function cfgUI(){$('#cfg').innerHTML=CFG.map(([k,n,st])=>Array.isArray(st)?`<label>${n}<select data-k="${k}">${st.map(v=>`<option value="${v}"${S[k]==v?' selected':''}>${k==='shadow'?(v?'Sim':'Não'):v}</option>`).join('')}</select></label>`:`<label>${n}<input data-k="${k}" type="number" step="${st}" value="${S[k]}" inputmode="decimal"></label>`).join('');
- $('#std').innerHTML=Object.entries(STD).map(([k,v])=>`<option value="${k}"${S.std===k?' selected':''}>${v.n}</option>`).join('');$('#fieldmm').value=S.fieldmm||''}
-cfgUI();
+let ED=null;
+function recUI(){const rs=allRec().filter(r=>r.mat===S.mat);for(const id of ['#matseg','#matseg2'])document.querySelectorAll(id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mat));
+ $('#recsel').innerHTML=rs.map(r=>`<option value="${esc(r.id)}"${r.id===S.rec?' selected':''}>${esc(r.n)}</option>`).join('');const cr=recById(S.rec);$('#recdesc').textContent=cr?cr.d||'':'';
+ $('#reclist').innerHTML=rs.map(r=>{const mine=r.id[0]==='u';return`<div class="rc${r.id===S.rec?' on':''}"><b>${esc(r.n)}<span class="tag">${mine?'minha':'modelo'}</span></b><p class="sm mut" style="margin:4px 0 8px">${esc(r.d||'')}</p><p class="sm" style="margin:0 0 8px;font-variant-numeric:tabular-nums">ardida ≥ ${r.p.ta}% · branca ≥ ${r.p.tb}% · estria ≥ ${r.p.te}% · mancha ≥ ${r.p.ts}%</p><div class="row" style="gap:6px">${r.id===S.rec?'<span class="sm good">Em uso</span>':`<button class="btn" data-use="${esc(r.id)}">Usar</button>`}<button class="btn" data-dup="${esc(r.id)}">Duplicar</button>${mine?`<button class="btn" data-ed="${esc(r.id)}">Editar</button><button class="btn" data-del="${esc(r.id)}">Excluir</button>`:''}</div></div>`}).join('')}
+function edOpen(r,isNew){ED={id:isNew?null:r.id,mat:r.mat,n:isNew?(r.id[0]==='u'?r.n+' (cópia)':'Minha '+r.n.replace(/^\S+ · /,'').toLowerCase()):r.n,d:r.d||'',p:Object.assign({},RBASE,r.p)};
+ $('#reced').hidden=false;$('#redt').textContent=isNew?'Nova receita':'Editar receita';$('#rname').value=ED.n;$('#rmat').value=ED.mat;$('#rdesc').value=ED.d;$('#rmsg').textContent='';edStd();cfgUI();$('#reced').scrollIntoView({behavior:'smooth',block:'start'})}
+function edStd(){const T=STD[ED.mat];if(!T[ED.p.std])ED.p.std=Object.keys(T)[0];$('#rstd').innerHTML=Object.entries(T).map(([k,v])=>`<option value="${k}"${ED.p.std===k?' selected':''}>${v.n}</option>`).join('')}
+function cfgUI(){const P=ED?ED.p:S;$('#cfg').innerHTML=CFG.map(([k,n,st])=>Array.isArray(st)?`<label>${n}<select data-k="${k}">${st.map(v=>`<option value="${v}"${P[k]==v?' selected':''}>${k==='shadow'?(v?'Sim':'Não'):v}</option>`).join('')}</select></label>`:`<label>${n}<input data-k="${k}" type="number" step="${st}" value="${P[k]}" inputmode="decimal"></label>`).join('');
+ $('#std').innerHTML=Object.entries(stdOf()).map(([k,v])=>`<option value="${k}"${S.std===k?' selected':''}>${v.n}</option>`).join('');$('#fieldmm').value=S.fieldmm||''}
+cfgUI();recUI();
 
 /* ---------- copiar ---------- */
 async function copy(txt,btn){let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){const b=$('#cpbuf');b.value=txt;b.select();try{ok=document.execCommand('copy')}catch(e2){}}const o=btn.textContent;btn.textContent=ok?'Copiado':'Não deu para copiar';setTimeout(()=>btn.textContent=o,1600)}
@@ -436,98 +545,114 @@ async function copy(txt,btn){let ok=false;try{await navigator.clipboard.writeTex
 function demoFile(){const W=1400,H=1000,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
  const g=x.createRadialGradient(W/2,H/2,100,W/2,H/2,900);g.addColorStop(0,'#2c4f7c');g.addColorStop(1,'#203d63');x.fillStyle=g;x.fillRect(0,0,W,H);
  let sd=11;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;const kinds=new Array(63).fill('n');
- const put=(k,q)=>{let d=0;while(d<q){const i=Math.floor(rnd()*63);if(kinds[i]==='n'){kinds[i]=k;d++}}};put('a',5);put('q',2);put('v',4);put('m',2);put('p',2);put('h',4);put('f',2);
- const base={n:[44,62,70],a:[28,45,38],q:[22,30,12],v:[72,40,56],m:[42,12,80],p:[44,62,70],h:[44,62,70],f:[44,62,70]};let idx=0;
+ const put=(k,q)=>{let d=0;while(d<q){const i=Math.floor(rnd()*63);if(kinds[i]==='n'){kinds[i]=k;d++}}};put('a',4);put('q',2);put('v',3);put('m',2);put('p',2);put('h',3);put('f',2);put('r',2);put('w',2);put('s',3);put('k',3);
+ const base={n:[44,62,70],a:[28,45,38],q:[22,30,12],v:[72,40,56],m:[44,62,70],p:[44,62,70],h:[44,62,70],f:[44,62,70],r:[6,60,46],w:[50,10,90],s:[44,62,70],k:[44,62,70]};let idx=0;
  for(let r=0;r<7;r++)for(let q=0;q<9;q++){const k=kinds[idx++],cx=105+q*148+(rnd()-.5)*36,cy=92+r*136+(rnd()-.5)*28,rx=(40+rnd()*6)*(k==='f'?.34:1),ry=(34+rnd()*5)*(k==='f'?.4:1),b=base[k];
   x.save();x.translate(cx,cy);x.rotate(rnd()*Math.PI);if(k==='h'){x.beginPath();x.rect(-rx-6,-ry-6,rx*1.05+6,2*ry+12);x.clip()}
   x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=10;x.shadowOffsetX=4;x.shadowOffsetY=5;
-  const gr=x.createRadialGradient(-rx*.3,-ry*.35,3,0,0,rx*1.1);gr.addColorStop(0,`hsl(${b[0]},${b[1]}%,${Math.min(94,b[2]+12)}%)`);gr.addColorStop(1,`hsl(${b[0]},${b[1]}%,${b[2]-8}%)`);
+  const gr=x.createRadialGradient(-rx*.3,-ry*.35,3,0,0,rx*1.1);gr.addColorStop(0,`hsl(${b[0]},${b[1]}%,${Math.min(96,b[2]+10)}%)`);gr.addColorStop(1,`hsl(${b[0]},${b[1]}%,${b[2]-6}%)`);
   x.fillStyle=gr;x.beginPath();x.ellipse(0,0,rx,ry,0,0,7);x.fill();x.shadowColor='transparent';
+  x.save();x.beginPath();x.ellipse(0,0,rx,ry,0,0,7);x.clip();
   if(k==='p'){x.fillStyle='rgba(120,36,140,.8)';x.beginPath();x.ellipse(rx*.15,-ry*.05,rx*.55,ry*.48,.4,0,7);x.fill()}
-  if(k==='m')for(let j=0;j<7;j++){x.fillStyle='rgba(250,250,250,.6)';x.beginPath();x.arc((rnd()-.5)*rx*1.2,(rnd()-.5)*ry*1.2,6+rnd()*9,0,7);x.fill()}
+  if(k==='m')for(let j=0;j<9;j++){x.fillStyle='rgba(185,188,182,.85)';x.beginPath();x.arc((rnd()-.5)*rx*1.3,(rnd()-.5)*ry*1.3,8+rnd()*9,0,7);x.fill()}
   if(k==='v'){x.fillStyle='rgba(70,120,40,.35)';x.beginPath();x.ellipse(-rx*.1,ry*.1,rx*.7,ry*.6,0,0,7);x.fill()}
-  if(k!=='f'){x.fillStyle=k==='q'?'#0e0a07':'#5a3a22';x.beginPath();x.ellipse(rx*.74,0,4,ry*.26,0,0,7);x.fill()}
+  if(k==='s'){x.strokeStyle='rgba(120,45,20,.95)';x.lineWidth=1.6;for(let j=-2;j<=2;j+=1.3){x.beginPath();x.moveTo(-rx,j*ry*.26);x.bezierCurveTo(-rx*.3,j*ry*.26+5,rx*.3,j*ry*.26-5,rx,j*ry*.26);x.stroke()}}
+  if(k==='k'){x.fillStyle='rgba(95,50,22,.9)';x.beginPath();x.ellipse(-rx*.25,ry*.1,rx*.34,ry*.3,.3,0,7);x.fill()}
+  x.restore();
+  if(k!=='f'&&k!=='w'&&k!=='r'){x.fillStyle=k==='q'?'#0e0a07':'#5a3a22';x.beginPath();x.ellipse(rx*.74,0,4,ry*.26,0,0,7);x.fill()}
   x.restore()}
  x.fillStyle='#f4f4f4';x.fillRect(40,H-34,700,14);x.fillStyle='#111';for(let i=0;i<=56;i++){x.fillRect(40+i*12.5,H-34,1,i%10?6:14)}
  const id=x.getImageData(0,0,W,H),d=id.data;for(let i=0;i<d.length;i+=4){const v=(Math.random()-.5)*8;d[i]+=v;d[i+1]+=v;d[i+2]+=v}x.putImageData(id,0,0);
- return new Promise(r=>c.toBlob(b=>r(new File([b],'Amostra de demonstração (sintética).jpg',{type:'image/jpeg'})),'image/jpeg',.92))}
+ return new Promise(r=>c.toBlob(b=>r(new File([b],'Demonstração (sintética).jpg',{type:'image/jpeg'})),'image/jpeg',.92))}
 
 /* ---------- eventos ---------- */
 $('#file').addEventListener('change',e=>{addFiles(e.target.files);e.target.value=''});
 $('#cam').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f){const g=new File([f],'Foto '+new Date().toLocaleTimeString('pt-BR')+'.jpg',{type:f.type||'image/jpeg'});addFiles([g])}e.target.value=''});
 const dr=$('#drop');['dragenter','dragover'].forEach(t=>dr.addEventListener(t,e=>{e.preventDefault();dr.classList.add('on')}));['dragleave','drop'].forEach(t=>dr.addEventListener(t,e=>{e.preventDefault();dr.classList.remove('on')}));dr.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
-$('#demo').addEventListener('click',async()=>{if(busy)return;const f=await demoFile();f._mmpo=.08;await addFiles([f])});
-$('#thumbs').addEventListener('click',e=>{const rm=e.target.closest('[data-rm]');if(rm){e.stopPropagation();if(busy)return;const i=+rm.dataset.rm;IMGS.splice(i,1);LABELS=LABELS.filter(o=>o.img!==i).map(o=>(o.img>i&&o.img--,o));teachUI();CACHE=null;cur=-1;thumbs();if(IMGS.length)pick(Math.min(i,IMGS.length-1));else renderAll();return}const t=e.target.closest('.th');if(t&&!busy)pick(+t.dataset.i)});
-$('#thumbs').addEventListener('keydown',e=>{const t=e.target.closest('.th');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(+t.dataset.i)}});
+$('#demo').addEventListener('click',async()=>{if(busy)return;const f=await demoFile();f._mmpo=.08;S.expected=S.expected||0;await addFiles([f])});
+$('#thumbs').addEventListener('click',e=>{const rm=e.target.closest('[data-rm]');if(rm){e.stopPropagation();if(busy)return;const i=+rm.dataset.rm;IMGS.splice(i,1);LABELS=LABELS.filter(o=>o.img!==i).map(o=>(o.img>i&&o.img--,o));teachUI();CACHE=null;cur=-1;thumbs();if(IMGS.length)pick(Math.min(i,IMGS.length-1));else renderAll();return}const t=e.target.closest('.th');if(t&&!busy){pick(+t.dataset.i).then(()=>go('mapa'))}});
+$('#thumbs').addEventListener('keydown',e=>{const t=e.target.closest('.th');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(+t.dataset.i).then(()=>go('mapa'))}});
+$('#prev').addEventListener('click',()=>{if(!busy&&cur>0)pick(cur-1)});$('#next').addEventListener('click',()=>{if(!busy&&cur<IMGS.length-1)pick(cur+1)});
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw();legend()});
 $('#map').addEventListener('click',e=>{if(!CACHE)return;const c=e.currentTarget,r=c.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*c.width),y=Math.floor((e.clientY-r.top)/r.height*c.height);
- if(calib){calib.pts.push([x,y]);if(calib.pts.length===2){$('#calbox').hidden=false;$('#calmsg').textContent='Informe a distância real e toque em Aplicar.';$('#calmm').focus()}else $('#calmsg').textContent='Agora toque no segundo ponto.';draw();return}
+ if(calib){calib.pts.push([x,y]);if(calib.pts.length===2){$('#calbox').hidden=false;$('#calmsg').textContent='Informe a distância real entre os pontos.';$('#calmm').focus()}else $('#calmsg').textContent='Agora toque no segundo ponto.';draw();return}
  const l=CACHE.lab[y*CACHE.w+x],s=IMGS[cur].seeds.find(s=>s.l===l);
- if(TEACH.on){if(s&&s.cls!=='borda'&&s.cls!=='aglomerado'){const j=LABELS.findIndex(o=>o.img===cur&&o.l===s.l);if(j>=0&&LABELS[j].cls===TEACH.cls)LABELS.splice(j,1);else{const o={img:cur,l:s.l,n:s.n,cls:TEACH.cls,smp:sampleSeed(s)};if(j>=0)LABELS[j]=o;else LABELS.push(o)}teachUI();draw()}return}
- if(s&&s.cls!=='borda'){sel=s;detail(s);draw();table(list())}});
+ if(TEACH.on){if(s&&s.cls!=='borda'&&s.cls!=='aglomerado'){const j=LABELS.findIndex(o=>o.img===cur&&o.l===s.l);if(j>=0&&LABELS[j].cls===TEACH.cls)LABELS.splice(j,1);else{const o={img:cur,l:s.l,n:s.n,cls:TEACH.cls,smp:sampleSeed(s),thin:s.thin,blob:s.blob};if(j>=0)LABELS[j]=o;else LABELS.push(o)}teachUI();draw()}return}
+ if(s&&s.cls!=='borda'){sel=s;detail(s);draw()}});
 $('#scope').addEventListener('change',renderAll);
-const numIn=v=>Math.max(0,Math.round(parseFloat(String(v).replace(',','.'))||0));
-$('#expcur').addEventListener('change',e=>{const r=IMGS[cur];if(!r)return;r.exp=numIn(e.target.value);thumbs();renderAll()});
-$('#expall').addEventListener('change',e=>{S.expected=numIn(e.target.value);save();thumbs();renderAll()});
 $('#std').addEventListener('change',e=>{S.std=e.target.value;save();renderAll()});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;showAll=false;table(list())});
 $('#more').addEventListener('click',e=>{if(e.target.id==='showall'){showAll=true;table(list())}});
-$('#tb').addEventListener('click',async e=>{const tr=e.target.closest('tr[data-r]');if(!tr)return;const ri=+tr.dataset.r,l=+tr.dataset.l;if(ri!==cur){await pick(ri)}const s=IMGS[cur].seeds.find(s=>s.l===l);if(s){sel=s;detail(s);draw();table(list());$('#map').scrollIntoView({behavior:'smooth',block:'center'})}});
-function csvText(){const L=list().filter(o=>o.s.cls!=='borda');const rows=[['foto','colocadas_na_foto','semente','classe','atencao','comprimento','largura','area','unidade','solidez','circularidade','pct_normal','pct_verde','pct_ardido','pct_queimado','pct_mofado','pct_purpura']];
- for(const {r,s} of L){const sc=scaleOf(r),k=sc||1;rows.push([r.name,expOf(r)||'',s.cls==='aglomerado'?'~'+s.est:s.n,CL[s.cls][0],s.att?'sim':'',(s.len*k).toFixed(2),(s.wid*k).toFixed(2),(s.area*k*k).toFixed(2),sc?'mm':'px',s.sol.toFixed(3),s.circ.toFixed(3),...s.f.slice(1).map(v=>(v*100).toFixed(1))])}
+$('#tb').addEventListener('click',async e=>{const tr=e.target.closest('tr[data-r]');if(!tr||busy)return;const ri=+tr.dataset.r,l=+tr.dataset.l;if(ri!==cur)await pick(ri);const s=IMGS[cur].seeds.find(s=>s.l===l);if(s){sel=s;go('mapa');detail(s);draw()}});
+function csvText(){const L=list().filter(o=>o.s.cls!=='borda');const rows=[['foto','colocadas_na_foto','semente','classe','atencao','comprimento','largura','area','unidade','solidez','circularidade','pct_normal','pct_verde','pct_ardido','pct_queimado','pct_mofado','pct_purpura','pct_vermelho','pct_branco','pct_estrias','pct_manchas']];
+ for(const {r,s} of L){const sc=scaleOf(r),k=sc||1;rows.push([r.name,expOf(r)||'',s.cls==='aglomerado'?'~'+s.est:s.n,CL[s.cls][0],s.att?'sim':'',(s.len*k).toFixed(2),(s.wid*k).toFixed(2),(s.area*k*k).toFixed(2),sc?'mm':'px',s.sol.toFixed(3),s.circ.toFixed(3),...s.f.slice(1).map(v=>(v*100).toFixed(1)),s.thin.toFixed(1),s.blob.toFixed(1)])}
  return rows.map(r=>r.map(v=>/[;"\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v).join(';')).join('\n')}
 $('#csv').addEventListener('click',e=>copy(csvText(),e.currentTarget));
 $('#cplaudo').addEventListener('click',e=>copy($('#laudo').textContent,e.currentTarget));
 $('#mkimg').addEventListener('click',()=>{const c=$('#map');if(c.width<20)return;$('#outimg').src=c.toDataURL('image/jpeg',.9);$('#imgout').hidden=false});
+const numIn=v=>Math.max(0,Math.round(parseFloat(String(v).replace(',','.'))||0));
+$('#expcur').addEventListener('change',e=>{const r=IMGS[cur];if(!r)return;r.exp=numIn(e.target.value);thumbs();renderAll()});
+$('#expall').addEventListener('change',e=>{S.expected=numIn(e.target.value);save();thumbs();renderAll()});
 $('#fieldmm').addEventListener('change',e=>{S.fieldmm=Math.max(0,parseFloat(String(e.target.value).replace(',','.'))||0);save();thumbs();renderAll()});
-$('#calib').addEventListener('click',()=>{if(!CACHE)return;calib={pts:[]};$('#calbox').hidden=true;$('#calmsg').textContent='Toque no primeiro ponto da régua no mapa.';$('#map').scrollIntoView({behavior:'smooth',block:'center'});draw()});
+$('#calib').addEventListener('click',()=>{if(!CACHE)return;TEACH.on=false;teachUI();calib={pts:[]};$('#calbar').hidden=false;$('#calbox').hidden=true;$('#calmsg').textContent='Toque no primeiro ponto da régua.';go('mapa')});
+$('#calx').addEventListener('click',()=>{calib=null;$('#calbar').hidden=true;draw()});
 $('#calok').addEventListener('click',()=>{const mm=parseFloat(String($('#calmm').value).replace(',','.'));if(!calib||calib.pts.length<2||!(mm>0)){$('#calmsg').textContent='Informe uma distância maior que zero.';return}
- const [a,b]=calib.pts,px=Math.hypot(a[0]-b[0],a[1]-b[1]);const rec=IMGS[cur];rec.mmpo=mm/(px/rec.k);calib=null;$('#calbox').hidden=true;$('#calmsg').textContent=`Escala desta foto: ${f2(mm/px)} mm por pixel analisado.`;renderAll()});
-$('#cfg').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const v=parseFloat(String(e.target.value).replace(',','.'));if(!isNaN(v))S[k]=v;save()});
+ const [a,b]=calib.pts,px=Math.hypot(a[0]-b[0],a[1]-b[1]);const rec=IMGS[cur];rec.mmpo=mm/(px/rec.k);calib=null;$('#calbar').hidden=true;renderAll()});
+$('#cfg').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k||!ED)return;const v=parseFloat(String(e.target.value).replace(',','.'));if(!isNaN(v))ED.p[k]=v});
+$('#rmat').addEventListener('change',e=>{if(ED){ED.mat=e.target.value;edStd()}});$('#rstd').addEventListener('change',e=>{if(ED)ED.p.std=e.target.value});
+$('#recnew').addEventListener('click',()=>edOpen(recById(S.rec)||MODELOS[0],true));$('#rcancel').addEventListener('click',()=>{ED=null;$('#reced').hidden=true});
+$('#rsave').addEventListener('click',()=>{if(!ED)return;const n=$('#rname').value.trim();if(!n){$('#rmsg').textContent='Dê um nome para a receita.';return}if(allRec().some(r=>r.n===n&&r.id!==ED.id)){$('#rmsg').textContent='Já existe uma receita com esse nome.';return}
+ const p={};for(const k of PKEYS)if(k in ED.p)p[k]=ED.p[k];const r={id:ED.id||('u'+Date.now()),mat:ED.mat,n,d:$('#rdesc').value.trim(),p};const i=MYREC.findIndex(x=>x.id===r.id);if(i>=0)MYREC[i]=r;else MYREC.push(r);saveRec();ED=null;$('#reced').hidden=true;useRec(r.id)});
+$('#reclist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.use)useRec(b.dataset.use);else if(b.dataset.dup)edOpen(recById(b.dataset.dup),true);else if(b.dataset.ed)edOpen(recById(b.dataset.ed),false);
+ else if(b.dataset.del){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmar';setTimeout(()=>{b.dataset.c='';b.textContent='Excluir'},3000);return}const id=b.dataset.del;MYREC=MYREC.filter(r=>r.id!==id);saveRec();if(S.rec===id)useRec(MODELOS.find(m=>m.mat===S.mat).id);else recUI()}});
+function useRec(id){applyRec(id);const P=active();if(P&&P.mat&&P.mat!==S.mat)S.prof='';save();recUI();cfgUI();profUI();if(IMGS.length){CACHE=null;runAll(0)}else renderAll()}
+function setMat(m){if(m===S.mat)return;const last=(()=>{try{return localStorage.getItem('sem-last-'+m)}catch(e){return null}})();useRec(last&&recById(last)&&recById(last).mat===m?last:MODELOS.find(x=>x.mat===m).id)}
+['#matseg','#matseg2'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setMat(b.dataset.m)}));
+$('#recsel').addEventListener('change',e=>useRec(e.target.value));
 $('#rerun').addEventListener('click',()=>{if(IMGS.length){CACHE=null;runAll(0)}});
-$('#reset').addEventListener('click',()=>{const f=S.fieldmm,pr=S.prof;S=Object.assign({},DEF,{fieldmm:f,prof:pr});save();cfgUI()});
 
 /* ---------- calibração ---------- */
 function sampleSeed(s){const {w,L,A,B,inr,lab}=CACHE,[Lr,ar,br]=IMGS[cur].ref;let cnt=0;for(let y=s.y0;y<=s.y1;y++)for(let x=s.x0;x<=s.x1;x++){const i=y*w+x;if(lab[i]===s.l&&inr[i])cnt++}
  const step=Math.max(1,Math.floor(cnt/1500)),out=[];let k=0;for(let y=s.y0;y<=s.y1;y++)for(let x=s.x0;x<=s.x1;x++){const i=y*w+x;if(lab[i]===s.l&&inr[i]&&k++%step===0)out.push(L[i]-Lr,A[i]-ar,B[i]-br)}return Float32Array.from(out)}
 function teachUI(){const c={};for(const o of LABELS)c[o.cls]=(c[o.cls]||0)+1;
- $('#tchips').innerHTML=Object.keys(PNAME).map(k=>`<button data-t="${k}" aria-pressed="${TEACH.cls===k}"><span class="sw" style="background:${CL[k][1]}"></span>${PNAME[k]} <span class="mut">${c[k]||0}</span></button>`).join('');
- $('#tcount').innerHTML=LABELS.length?'Marcadas: '+Object.keys(PNAME).filter(k=>c[k]).map(k=>`<span class="sw" style="background:${CL[k][1]}"></span>${PNAME[k]} ${c[k]}`).join(' · '):'<span class="mut">Nenhuma semente marcada ainda.</span>';
+ $('#tchips').innerHTML=TEACHC.map(k=>`<button data-t="${k}" aria-pressed="${TEACH.cls===k}"><span class="sw" style="background:${CL[k][1]}"></span>${CL[k][0]} <span class="mut">${c[k]||0}</span></button>`).join('');
+ $('#tcount').innerHTML=LABELS.length?'Marcadas: '+TEACHC.filter(k=>c[k]).map(k=>`<span class="sw" style="background:${CL[k][1]}"></span>${CL[k][0]} ${c[k]}`).join(' · '):'<span class="mut">Nenhuma semente marcada ainda.</span>';
  $('#teachbar').hidden=!TEACH.on;$('#hint').textContent=TEACH.on?'Modo ensinar ligado: toque nas sementes para marcar.':'Toque em uma semente para ver a ficha dela.'}
-function teach(on){TEACH.on=on;teachUI();draw();if(on)$('#mapa').scrollIntoView({behavior:'smooth',block:'start'})}
+function teach(on){TEACH.on=on;if(on){calib=null;$('#calbar').hidden=true}teachUI();if(on)go('mapa');else draw()}
 function gauss(a){const n=a.length/3||1,m=[0,0,0],s=[0,0,0];for(let i=0;i<a.length;i+=3)for(let d=0;d<3;d++)m[d]+=a[i+d];for(let d=0;d<3;d++)m[d]/=n;for(let i=0;i<a.length;i+=3)for(let d=0;d<3;d++)s[d]+=(a[i+d]-m[d])**2;return{m:m.map(v=>+v.toFixed(2)),s:s.map(v=>+Math.max(1.5,Math.sqrt(v/Math.max(1,n-1))).toFixed(2)),n:Math.round(n)}}
 function train(){const by={};for(const o of LABELS)(by[o.cls]=by[o.cls]||[]).push(o);const cls={};
  if(by.normal){const all=[];for(const o of by.normal)for(const v of o.smp)all.push(v);const idx=Array.from({length:all.length/3},(_,i)=>i).sort((p,q)=>all[p*3]-all[q*3]),keep=[];for(let k=Math.floor(idx.length*.12);k<Math.floor(idx.length*.97);k++){const p=idx[k]*3;keep.push(all[p],all[p+1],all[p+2])}cls.normal=gauss(keep)}
  const N=cls.normal||PROTO.normal;
- for(const k of Object.keys(CODE)){if(k==='normal'||!by[k])continue;const all=[],far=[];for(const o of by[k])for(let i=0;i<o.smp.length;i+=3){const u=o.smp[i],v=o.smp[i+1],w=o.smp[i+2];all.push(u,v,w);if(((u-N.m[0])/N.s[0])**2+((v-N.m[1])/N.s[1])**2+((w-N.m[2])/N.s[2])**2>9)far.push(u,v,w)}cls[k]=gauss(far.length>=120?far:all)}
+ for(const k of Object.keys(CODE)){if(k==='normal'||k==='manchado'||!by[k])continue;const all=[],far=[];for(const o of by[k])for(let i=0;i<o.smp.length;i+=3){const u=o.smp[i],v=o.smp[i+1],w=o.smp[i+2];all.push(u,v,w);if(((u-N.m[0])/N.s[0])**2+((v-N.m[1])/N.s[1])**2+((w-N.m[2])/N.s[2])**2>9)far.push(u,v,w)}cls[k]=gauss(far.length>=120?far:all)}
  const P={cls,th:{}},G=buildG(P);
- const F=LABELS.map(o=>{const c=[0,0,0,0,0,0,0];for(let i=0;i<o.smp.length;i+=3)c[classify(o.smp[i],o.smp[i+1],o.smp[i+2],G)]++;const t=o.smp.length/3||1;return{o,f:c.map(v=>v/t*100)}});
- const key={queimado:f=>f[4],ardido:f=>f[3]+f[4],mofado:f=>f[5],esverdeado:f=>f[2],manchado:f=>f[6]},tk={queimado:'tq',ardido:'ta',mofado:'tm',esverdeado:'tv',manchado:'tp'},warn=[];
+ const F=LABELS.map(o=>{const c=new Array(9).fill(0);for(let i=0;i<o.smp.length;i+=3)c[classify(o.smp[i],o.smp[i+1],o.smp[i+2],G)]++;const t=o.smp.length/3||1;return{o,f:c.map(v=>v/t*100)}});
+ const key={queimado:x=>x.f[4],ardido:x=>x.f[3]+x.f[4],mofado:x=>x.f[5],esverdeado:x=>x.f[2],vermelha:x=>x.f[7],branca:x=>x.f[8],estriada:x=>x.o.thin||0,manchado:x=>x.o.blob||0},warn=[];
  const negs=F.filter(x=>x.o.cls==='normal');
- for(const k in key){const pos=F.filter(x=>x.o.cls===k).map(x=>key[k](x.f));if(!pos.length){P.th[tk[k]]=S[tk[k]];continue}const neg=negs.map(x=>key[k](x.f)),mn=Math.min(...pos),mx=neg.length?Math.max(...neg):0;if(neg.length&&mn<=mx)warn.push(PNAME[k]);P.th[tk[k]]=Math.round(Math.min(70,Math.max(3,neg.length?(mn+mx)/2:mn*.6)))}
- const na=negs.map(x=>x.f[2]+x.f[3]+x.f[4]+x.f[5]+x.f[6]);P.th.att=na.length?Math.round(Math.min(40,Math.max(5,Math.max(...na)+3))):S.att;
- let ok=0;const miss=[];for(const x of F){const f=x.f,t=P.th;let c='normal';if(f[4]>=t.tq)c='queimado';else if(f[3]+f[4]>=t.ta)c='ardido';else if(f[5]>=t.tm)c='mofado';else if(f[2]>=t.tv)c='esverdeado';else if(f[6]>=t.tp)c='manchado';if(c===x.o.cls)ok++;else miss.push(`Foto ${x.o.img+1}, nº ${x.o.n}: marcada como ${PNAME[x.o.cls]}, o perfil diria ${PNAME[c]}`)}
+ for(const k in key){const tk=THK[k];const pos=F.filter(x=>x.o.cls===k).map(key[k]);if(!pos.length){P.th[tk]=S[tk];continue}const neg=negs.map(key[k]),mn=Math.min(...pos),mx=neg.length?Math.max(...neg):0;if(neg.length&&mn<=mx)warn.push(CL[k][0]);P.th[tk]=+Math.min(70,Math.max(k==='estriada'||k==='manchado'?2:3,neg.length?(mn+mx)/2:mn*.6)).toFixed(1)}
+ P.th.tp=S.tp;const na=negs.map(x=>x.f[2]+x.f[3]+x.f[4]+x.f[5]+x.f[6]+x.f[7]);P.th.att=na.length?Math.round(Math.min(40,Math.max(5,Math.max(...na)+3))):S.att;
+ if(negs.length){const mt=Math.max(...negs.map(x=>x.o.thin||0)),mb=Math.max(...negs.map(x=>x.o.blob||0));if(!by.estriada)P.th.te=+Math.max(S.te,mt+2).toFixed(1);if(!by.manchado)P.th.ts=+Math.max(S.ts,mb+2).toFixed(1)}
+ const T=Object.assign({},S,P.th);let ok=0;const miss=[];for(const x of F){const c=colorClass(x.f,x.o.thin||0,x.o.blob||0,T);if(c===x.o.cls)ok++;else miss.push(`Foto ${x.o.img+1}, nº ${x.o.n}: marcada como ${CL[x.o.cls][0]}, o perfil diria ${CL[c][0]}`)}
  Object.assign(P,{acc:F.length?ok/F.length*100:0,miss,warn,nlab:LABELS.length,count:Object.fromEntries(Object.keys(by).map(k=>[k,by[k].length])),date:new Date().toLocaleDateString('pt-BR')});return P}
-function showTrain(P){const rows=Object.keys(PNAME).map(k=>{const tk={queimado:'tq',ardido:'ta',mofado:'tm',esverdeado:'tv',manchado:'tp'}[k];const o=P.cls[k];return`<tr><td><span class="sw" style="background:${CL[k][1]}"></span>${PNAME[k]}</td><td>${o?`ensinada (${P.count[k]} sem.)`:'<span class="mut">padrão</span>'}</td><td class="r num">${tk?P.th[tk]+'%':'–'}</td></tr>`}).join('');
+function showTrain(P){const rows=TEACHC.map(k=>{const tk=THK[k];const o=P.count[k];return`<tr><td><span class="sw" style="background:${CL[k][1]}"></span>${CL[k][0]}</td><td>${o?`ensinada (${o})`:'<span class="mut">padrão</span>'}</td><td class="r num">${tk?f1(P.th[tk])+'%':'–'}</td></tr>`}).join('');
  $('#tres').innerHTML=`<h3>Resultado do treino</h3><p style="margin:0 0 8px"><b class="num" style="font-size:24px">${f1(P.acc)}%</b> <span class="sm">das ${P.nlab} sementes marcadas seriam classificadas igual a você.</span></p>
- <div class="scroll"><table class="ctab"><thead><tr><th>Classe</th><th>Cor</th><th class="r">Limite de área</th></tr></thead><tbody>${rows}<tr><td colspan="2">Normal com atenção a partir de</td><td class="r num">${P.th.att}%</td></tr></tbody></table></div>
+ <div class="scroll"><table class="ctab"><thead><tr><th>Classe</th><th>Exemplos</th><th class="r">Limite</th></tr></thead><tbody>${rows}<tr><td colspan="2">Normal com atenção a partir de</td><td class="r num">${P.th.att}%</td></tr></tbody></table></div>
  ${P.warn.length?`<p class="sm bad" style="margin:8px 0 0">Classes que se confundem com as normais: ${P.warn.join(', ')}. Marque mais exemplos claros.</p>`:''}
  ${P.miss.length?`<details style="margin-top:6px"><summary class="sm">Ver ${P.miss.length} divergência(s)</summary><ul class="sm">${P.miss.slice(0,12).map(m=>`<li>${esc(m)}</li>`).join('')}</ul></details>`:''}
- ${!P.cls.normal?'<p class="sm mut">Dica: marque também sementes normais. Isso deixa os limites bem mais precisos.</p>':''}`;$('#tsave').hidden=false}
-function profUI(){$('#prof').innerHTML=`<option value="">Regras padrão (sem calibração)</option>`+Object.keys(PROFS).sort().map(n=>`<option value="${esc(n)}"${S.prof===n?' selected':''}>${esc(n)}${PROFS[n].acc!=null?' · '+f1(PROFS[n].acc)+'%':''}</option>`).join('');$('#pdel').disabled=!S.prof;$('#pcopy').disabled=!S.prof}
-function useProf(n){S.prof=n;save();profUI();if(IMGS.length){CACHE=null;runAll(0)}}
+ ${!P.count.normal?'<p class="sm mut">Dica: marque também sementes normais. Isso deixa os limites bem mais precisos.</p>':''}`;$('#tsave').hidden=false}
+function profUI(){$('#prof').innerHTML=`<option value="">Regras padrão (sem calibração)</option>`+Object.keys(PROFS).filter(n=>!PROFS[n].mat||PROFS[n].mat===S.mat).sort().map(n=>`<option value="${esc(n)}"${S.prof===n?' selected':''}>${esc(n)}${PROFS[n].acc!=null?' · '+f1(PROFS[n].acc)+'%':''}</option>`).join('');$('#pdel').disabled=!S.prof;$('#pcopy').disabled=!S.prof}
+function useProf(n){S.prof=n;save();profUI();if(IMGS.length){CACHE=null;runAll(0)}else renderAll()}
 $('#tchips').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){TEACH.cls=b.dataset.t;teachUI()}});
-['#tstart','#tstart2'].forEach(id=>$(id).addEventListener('click',()=>{if(!IMGS.length){prog('Envie uma foto primeiro.');return}teach(true)}));
+['#tstart','#tstart2'].forEach(id=>$(id).addEventListener('click',()=>{if(!IMGS.length){prog('Envie uma foto primeiro.');go('fotos');return}teach(true)}));
 $('#toff').addEventListener('click',()=>teach(false));
-const doTrain=()=>{if(!LABELS.length){$('#tres').innerHTML='<p class="sm bad" style="margin:0">Marque algumas sementes antes de treinar.</p>';return}LASTP=train();showTrain(LASTP);teach(false);$('#calibrar').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('#pname').focus({preventScroll:true}),400)};
+const doTrain=()=>{if(!LABELS.length){$('#tres').innerHTML='<p class="sm bad" style="margin:0">Marque algumas sementes antes de treinar.</p>';go('ferramentas');return}LASTP=train();showTrain(LASTP);teach(false);go('ferramentas');setTimeout(()=>$('#pname').focus({preventScroll:true}),300)};
 $('#tdone').addEventListener('click',doTrain);$('#train').addEventListener('click',doTrain);
 $('#tclear').addEventListener('click',()=>{LABELS=[];teachUI();draw()});
-$('#psave').addEventListener('click',()=>{if(!LASTP)return;const n=($('#pname').value||'').trim()||'Perfil '+new Date().toLocaleString('pt-BR');const p=Object.assign({},LASTP);delete p.miss;PROFS[n]=p;saveProfs();$('#tsave').hidden=true;$('#pname').value='';useProf(n)});
+$('#psave').addEventListener('click',()=>{if(!LASTP)return;const n=($('#pname').value||'').trim()||'Perfil '+new Date().toLocaleString('pt-BR');const p=Object.assign({},LASTP,{mat:S.mat});delete p.miss;PROFS[n]=p;saveProfs();$('#tsave').hidden=true;$('#pname').value='';useProf(n)});
 $('#prof').addEventListener('change',e=>useProf(e.target.value));
 $('#pdel').addEventListener('click',()=>{if(!S.prof)return;const b=$('#pdel');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmar exclusão';setTimeout(()=>{b.dataset.c='';b.textContent='Excluir'},3000);return}delete PROFS[S.prof];saveProfs();b.dataset.c='';b.textContent='Excluir';useProf('')});
 $('#pcopy').addEventListener('click',e=>{const p=active();if(p)copy('SEMPERFIL:'+btoa(unescape(encodeURIComponent(JSON.stringify({name:S.prof,...p})))),e.currentTarget)});
 $('#pimpok').addEventListener('click',()=>{const msg=$('#pimpmsg');try{const t=$('#pimp').value.trim().replace(/^SEMPERFIL:/,'');const p=JSON.parse(decodeURIComponent(escape(atob(t))));if(!p||typeof p!=='object'||!p.th||!p.cls)throw 0;
- const clean={cls:{},th:{}};for(const k of Object.keys(CODE)){const c=p.cls[k];if(c&&Array.isArray(c.m)&&Array.isArray(c.s)&&c.m.length===3&&c.s.length===3)clean.cls[k]={m:c.m.map(Number),s:c.s.map(v=>Math.max(1,Number(v)||1)),n:Number(c.n)||0}}for(const k of ['tq','ta','tm','tv','tp','att'])clean.th[k]=Number(p.th[k])||S[k];clean.acc=Number(p.acc)||null;clean.nlab=Number(p.nlab)||0;clean.count=p.count&&typeof p.count==='object'?p.count:{};
+ const clean={cls:{},th:{}};for(const k of Object.keys(CODE)){const c=p.cls[k];if(c&&Array.isArray(c.m)&&Array.isArray(c.s)&&c.m.length===3&&c.s.length===3)clean.cls[k]={m:c.m.map(Number),s:c.s.map(v=>Math.max(1,Number(v)||1)),n:Number(c.n)||0}}for(const k of ['tq','ta','tm','tv','tp','tr','tb','te','ts','att'])clean.th[k]=Number(p.th[k])||S[k];clean.mat=p.mat==='milho'?'milho':p.mat==='soja'?'soja':undefined;clean.acc=Number(p.acc)||null;clean.nlab=Number(p.nlab)||0;clean.count={};if(p.count&&typeof p.count==='object')for(const k of TEACHC)if(p.count[k])clean.count[k]=Number(p.count[k])||0;
  let n=String(p.name||'Perfil importado').slice(0,60);while(PROFS[n])n+=' (2)';PROFS[n]=clean;saveProfs();$('#pimp').value='';msg.textContent='Importado e em uso: '+n;useProf(n)}catch(e){msg.textContent='Código inválido.'}});
 
 /* ---------- zoom ---------- */
@@ -543,16 +668,15 @@ if(TOP){document.body.classList.add('top');const ml=document.createElement('link
  $('#inst').addEventListener('click',async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(e){}dp=null;$('#inst').hidden=true});
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone)$('#iostip').hidden=false;
  const stamp=()=>new Date().toISOString().slice(0,16).replace(/[:T]/g,'-');
- $('#dlcsv').addEventListener('click',()=>dl(`sementes-${stamp()}.csv`,new Blob(['\ufeff'+csvText()],{type:'text/csv'})));
+ $('#dlcsv').addEventListener('click',()=>dl(`sementes-${stamp()}.csv`,new Blob(['﻿'+csvText()],{type:'text/csv'})));
  $('#dllaudo').addEventListener('click',()=>dl(`laudo-sementes-${stamp()}.txt`,new Blob([$('#laudo').textContent],{type:'text/plain'})));
  $('#dlmap').addEventListener('click',()=>{const c=$('#map');if(c.width>20)c.toBlob(b=>dl(`mapa-sementes-${stamp()}.jpg`,b),'image/jpeg',.9)});
  $('#shlaudo').addEventListener('click',async()=>{const text=$('#laudo').textContent;try{const c=$('#map');const b=c.width>20?await new Promise(r=>c.toBlob(r,'image/jpeg',.85)):null;const f=b?new File([b],'mapa-sementes.jpg',{type:'image/jpeg'}):null;if(f&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({title:'Laudo de sementes',text,files:[f]});else if(navigator.share)await navigator.share({title:'Laudo de sementes',text});else copy(text,$('#shlaudo'))}catch(e){}});
 }
 
-
-profUI();teachUI();
-renderAll();
-demoFile().then(f=>{f._mmpo=.08;addFiles([f])});
+profUI();teachUI();thumbs();
+show(location.hash.slice(1)||'fotos');renderAll();
+demoFile().then(f=>{f._mmpo=.08;addFiles([f],true)});
 }
 </script>
 </body>

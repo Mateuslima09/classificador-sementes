@@ -2,7 +2,11 @@
 
 App web (PWA) que analisa fotos de amostras de sementes direto no celular: separa cada semente, mede tamanho e classifica pela cor.
 
-- **Classes:** normal, ardido, queimado, mofado, esverdeado, manchado (púrpura), partido, quebrado/amassado, fragmento/impureza
+- **Telas:** Fotos, Mapa, Resultado, Gráficos e Ajustes
+- **Matéria:** soja (IN 11/2007) ou milho (IN 60/2011), com peneiras de cada uma
+- **Receitas:** 3 receitas-modelo por matéria (grão comercial, semente rigorosa, triagem rápida), além das receitas que você criar
+- **Classes:** normal, ardida, queimada, mofada, esverdeada, vermelha, muito branca, estriada, manchada, partida, quebrada/amassada, fragmento/impureza
+- **Gráficos:** composição, classes por foto, contagem, histograma de comprimento, dispersão de tamanho e de cor, peneiras
 - **Mapa da amostra:** contorno e número de cada semente na cor da classe, mais um mapa de cor por pixel
 - **Contagem:** compara as sementes detectadas com a quantidade colocada em cada foto
 - **Enquadramento** na IN 11/2007 da soja (Grupo II Padrão Básico, Grupo I Tipos 1 e 2)
@@ -30,7 +34,7 @@ Para instalar no celular, abra o endereço no Chrome (Android) e toque em **Inst
 | `icon-192.png`, `icon-512.png` | Ícones |
 | `vercel.json` | Cabeçalhos do service worker e do manifest |
 
-Ao mudar o `index.html`, aumente a versão em `sw.js` (`sementes-v3` → `sementes-v4`) para os celulares receberem a atualização.
+Ao mudar o `index.html`, aumente a versão em `sw.js` (por exemplo `sementes-v5` → `sementes-v6`) para os celulares receberem a atualização.
 
 ## Limites
 

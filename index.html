@@ -235,12 +235,13 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
     <li>Toque em <b>Treinar</b>. O sistema aprende a cor de cada classe e calcula os limites de % de área, de estrias e de manchas.</li>
     <li>Dê um nome (ex.: “Milho · bandeja azul”) e salve. O perfil fica no aparelho e pode ser copiado para outro celular.</li>
    </ol>
+   <div class="card" style="margin-bottom:12px"><b>O que treinar</b><p class="sm mut" style="margin:2px 0 8px">Escolha só as categorias que quer ajustar. As outras ficam como estão no perfil em uso.</p><div class="chips" id="tonly" style="margin:0"></div></div>
    <div class="row"><button class="btn p" id="tstart">Ensinar no mapa</button><button class="btn" id="train">Treinar</button><button class="btn" id="tclear">Limpar marcações</button></div>
    <p class="sm" id="tcount" style="margin-top:10px"></p>
   </div>
   <div class="card">
    <div id="tres"><p class="sm mut" style="margin:0">Nenhum treino nesta sessão.</p></div>
-   <div id="tsave" hidden class="row" style="margin-top:10px"><input id="pname" placeholder="Nome do perfil" style="flex:1 1 180px"><button class="btn p" id="psave">Salvar e usar</button></div>
+   <div id="tsave" hidden style="margin-top:10px"><div class="row"><input id="pname" placeholder="Nome do perfil novo" style="flex:1 1 180px"><button class="btn p" id="psave">Salvar como novo</button></div><button class="btn" id="pupd" hidden style="margin-top:8px;width:100%"></button></div>
    <h3 style="margin-top:16px">Perfil em uso</h3>
    <div class="row"><select id="prof" style="flex:1 1 180px" aria-label="Perfil em uso"></select><button class="btn" id="pdel">Excluir</button></div>
    <div class="row" style="margin-top:8px"><button class="btn" id="pcopy">Copiar código do perfil</button></div>
@@ -252,7 +253,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <label class="sm" for="fieldmm">Largura real do campo fotografado (mm), vale para todas as fotos</label>
   <div class="row"><input id="fieldmm" type="number" min="0" step="1" inputmode="decimal" placeholder="ex.: 210" style="width:130px"><button class="btn" id="calib">Calibrar com régua na foto aberta</button></div>
   <p class="sm" id="calinfo"></p></div>
- <p class="sm mut" style="margin-top:24px">Versão do app: <b>v15</b> · se no celular aparecer uma versão menor, feche e abra o app de novo.</p>
+ <p class="sm mut" style="margin-top:24px">Versão do app: <b>v16</b> · se no celular aparecer uma versão menor, feche e abra o app de novo.</p>
  <h2 style="margin-top:30px">Como o sistema decide</h2>
  <div class="grid2">
   <ol class="crit">
@@ -766,13 +767,25 @@ $('#rerun').addEventListener('click',()=>{if(IMGS.length){CACHE=null;runAll(0)}}
 /* ---------- calibração ---------- */
 function sampleSeed(s){const {w,L,A,B,inr,lab}=CACHE,[Lr,ar,br]=IMGS[cur].ref;let cnt=0;for(let y=s.y0;y<=s.y1;y++)for(let x=s.x0;x<=s.x1;x++){const i=y*w+x;if(lab[i]===s.l&&inr[i])cnt++}
  const step=Math.max(1,Math.floor(cnt/1500)),out=[];let k=0;for(let y=s.y0;y<=s.y1;y++)for(let x=s.x0;x<=s.x1;x++){const i=y*w+x;if(lab[i]===s.l&&inr[i]&&k++%step===0)out.push(L[i]-Lr,A[i]-ar,B[i]-br)}return Float32Array.from(out)}
-function teachUI(){const c={};for(const o of LABELS)c[o.cls]=(c[o.cls]||0)+1;
+function teachUI(){try{tonlyUI()}catch(e){}const c={};for(const o of LABELS)c[o.cls]=(c[o.cls]||0)+1;
  $('#tchips').innerHTML=TEACHC.map(k=>`<button data-t="${k}" aria-pressed="${TEACH.cls===k}"><span class="sw" style="background:${CL[k][1]}"></span>${CL[k][0]} <span class="mut">${c[k]||0}</span></button>`).join('');
  $('#tcount').innerHTML=LABELS.length?'Marcadas: '+TEACHC.filter(k=>c[k]).map(k=>`<span class="sw" style="background:${CL[k][1]}"></span>${CL[k][0]} ${c[k]}`).join(' · '):'<span class="mut">Nenhuma semente marcada ainda.</span>';
  $('#teachbar').hidden=!TEACH.on;$('#hint').textContent=TEACH.on?'Modo ensinar ligado: toque nas sementes para marcar.':'Toque em uma semente para ver a ficha dela.'}
 function teach(on){TEACH.on=on;if(on){calib=null;$('#calbar').hidden=true}teachUI();if(on)go('mapa');else draw()}
 function gauss(a){const n=a.length/3||1,m=[0,0,0],s=[0,0,0];for(let i=0;i<a.length;i+=3)for(let d=0;d<3;d++)m[d]+=a[i+d];for(let d=0;d<3;d++)m[d]/=n;for(let i=0;i<a.length;i+=3)for(let d=0;d<3;d++)s[d]+=(a[i+d]-m[d])**2;return{m:m.map(v=>+v.toFixed(2)),s:s.map(v=>+Math.max(1.5,Math.sqrt(v/Math.max(1,n-1))).toFixed(2)),n:Math.round(n)}}
-function train(){const by={};for(const o of LABELS)(by[o.cls]=by[o.cls]||[]).push(o);const cls={};
+let TONLY=new Set();
+function tonlyUI(){const c={};for(const o of LABELS)c[o.cls]=(c[o.cls]||0)+1;$('#tonly').innerHTML=`<button data-o="*" aria-pressed="${!TONLY.size}">Todas</button>`+TEACHC.filter(k=>k!=='normal').map(k=>`<button data-o="${k}" aria-pressed="${TONLY.has(k)}"><span class="sw" style="background:${CL[k][1]}"></span>Só ${CL[k][0].toLowerCase()}${c[k]?` <span class="mut">${c[k]}</span>`:''}</button>`).join('')}
+function train(){const P0=trainAll();if(!TONLY.size)return P0;
+ /* treino parcial: só as categorias escolhidas mudam; o resto vem do perfil em uso */
+ const base=active()?JSON.parse(JSON.stringify(active())):{cls:{},th:{}};base.cls=base.cls||{};base.th=base.th||{};
+ if(!base.cls.normal&&P0.cls.normal)base.cls.normal=P0.cls.normal;
+ for(const k of TONLY){if(P0.cls[k])base.cls[k]=P0.cls[k];const tk=THK[k];if(tk&&P0.count[k])base.th[tk]=P0.th[tk]}
+ for(const k of ['tq','ta','tm','tv','tp','tr','tb','te','ts','att'])if(base.th[k]==null)base.th[k]=S[k];
+ const T=Object.assign({},S,base.th),G=buildG(base);let ok=0,tot=0;const miss=[];
+ for(const o of LABELS){if(o.cls!=='normal'&&!TONLY.has(o.cls))continue;const c=new Array(9).fill(0);for(let i=0;i<o.smp.length;i+=3)c[classify(o.smp[i],o.smp[i+1],o.smp[i+2],G)]++;const t=o.smp.length/3||1;const f=c.map(v=>v/t*100);const r=colorClass(f,o.thin||0,o.blob||0,T);tot++;if(r===o.cls)ok++;else miss.push(`Foto ${o.img+1}, nº ${o.n}: marcada como ${CL[o.cls][0]}, o perfil diria ${CL[r][0]}`)}
+ const cnt=Object.assign({},base.count||{});for(const k of TONLY)if(P0.count[k])cnt[k]=P0.count[k];if(P0.count.normal)cnt.normal=P0.count.normal;
+ return Object.assign(base,{acc:tot?ok/tot*100:0,miss,warn:P0.warn.filter(n=>[...TONLY].some(k=>CL[k][0]===n)),nlab:tot,count:cnt,date:new Date().toLocaleDateString('pt-BR'),only:[...TONLY]})}
+function trainAll(){const by={};for(const o of LABELS)(by[o.cls]=by[o.cls]||[]).push(o);const cls={};
  if(by.normal){const all=[];for(const o of by.normal)for(const v of o.smp)all.push(v);const idx=Array.from({length:all.length/3},(_,i)=>i).sort((p,q)=>all[p*3]-all[q*3]),keep=[];for(let k=Math.floor(idx.length*.12);k<Math.floor(idx.length*.97);k++){const p=idx[k]*3;keep.push(all[p],all[p+1],all[p+2])}cls.normal=gauss(keep)}
  const N=cls.normal||PROTO.normal;
  for(const k of Object.keys(CODE)){if(k==='normal'||k==='manchado'||!by[k])continue;const all=[],far=[];for(const o of by[k])for(let i=0;i<o.smp.length;i+=3){const u=o.smp[i],v=o.smp[i+1],w=o.smp[i+2];all.push(u,v,w);if(((u-N.m[0])/N.s[0])**2+((v-N.m[1])/N.s[1])**2+((w-N.m[2])/N.s[2])**2>9)far.push(u,v,w)}cls[k]=gauss(far.length>=120?far:all)}
@@ -785,12 +798,12 @@ function train(){const by={};for(const o of LABELS)(by[o.cls]=by[o.cls]||[]).pus
  if(negs.length){const mt=Math.max(...negs.map(x=>x.o.thin||0)),mb=Math.max(...negs.map(x=>x.o.blob||0));if(!by.estriada)P.th.te=+Math.max(S.te,mt+2).toFixed(1);if(!by.manchado)P.th.ts=+Math.max(S.ts,mb+2).toFixed(1)}
  const T=Object.assign({},S,P.th);let ok=0;const miss=[];for(const x of F){const c=colorClass(x.f,x.o.thin||0,x.o.blob||0,T);if(c===x.o.cls)ok++;else miss.push(`Foto ${x.o.img+1}, nº ${x.o.n}: marcada como ${CL[x.o.cls][0]}, o perfil diria ${CL[c][0]}`)}
  Object.assign(P,{acc:F.length?ok/F.length*100:0,miss,warn,nlab:LABELS.length,count:Object.fromEntries(Object.keys(by).map(k=>[k,by[k].length])),date:new Date().toLocaleDateString('pt-BR')});return P}
-function showTrain(P){const rows=TEACHC.map(k=>{const tk=THK[k];const o=P.count[k];return`<tr><td><span class="sw" style="background:${CL[k][1]}"></span>${CL[k][0]}</td><td>${o?`ensinada (${o})`:'<span class="mut">padrão</span>'}</td><td class="r num">${tk?f1(P.th[tk])+'%':'–'}</td></tr>`}).join('');
- $('#tres').innerHTML=`<h3>Resultado do treino</h3><p style="margin:0 0 8px"><b class="num" style="font-size:24px">${f1(P.acc)}%</b> <span class="sm">das ${P.nlab} sementes marcadas seriam classificadas igual a você.</span></p>
+function showTrain(P){const now=P.only?new Set(P.only):null;const rows=TEACHC.map(k=>{const tk=THK[k];const o=P.count[k];const st=now?(now.has(k)?(o?`<b>treinada agora</b> (${o})`:'<span class="bad">sem exemplos</span>'):(o?`mantida (${o})`:'<span class="mut">mantida</span>')):(o?`ensinada (${o})`:'<span class="mut">padrão</span>');return`<tr${now&&now.has(k)?' style="background:light-dark(#e7f0fa,#16263a)"':''}><td><span class="sw" style="background:${CL[k][1]}"></span>${CL[k][0]}</td><td>${st}</td><td class="r num">${tk?f1(P.th[tk])+'%':'–'}</td></tr>`}).join('');
+ $('#tres').innerHTML=`<h3>Resultado do treino${P.only?' parcial':''}</h3>${P.only?`<p class="sm" style="margin:0 0 6px">Treinadas só: ${P.only.map(k=>CL[k][0]).join(', ')}. As demais vieram ${active()?'do perfil “'+esc(S.prof)+'”':'das regras padrão'}.</p>`:''}<p style="margin:0 0 8px"><b class="num" style="font-size:24px">${f1(P.acc)}%</b> <span class="sm">das ${P.nlab} sementes ${P.only?'conferidas':'marcadas'} seriam classificadas igual a você.</span></p>
  <div class="scroll"><table class="ctab"><thead><tr><th>Classe</th><th>Exemplos</th><th class="r">Limite</th></tr></thead><tbody>${rows}<tr><td colspan="2">Normal com atenção a partir de</td><td class="r num">${P.th.att}%</td></tr></tbody></table></div>
  ${P.warn.length?`<p class="sm bad" style="margin:8px 0 0">Classes que se confundem com as normais: ${P.warn.join(', ')}. Marque mais exemplos claros.</p>`:''}
  ${P.miss.length?`<details style="margin-top:6px"><summary class="sm">Ver ${P.miss.length} divergência(s)</summary><ul class="sm">${P.miss.slice(0,12).map(m=>`<li>${esc(m)}</li>`).join('')}</ul></details>`:''}
- ${!P.count.normal?'<p class="sm mut">Dica: marque também sementes normais. Isso deixa os limites bem mais precisos.</p>':''}`;$('#tsave').hidden=false}
+ ${!P.count.normal?'<p class="sm mut">Dica: marque também sementes normais. Isso deixa os limites bem mais precisos.</p>':''}`;$('#tsave').hidden=false;const pu=$('#pupd');pu.hidden=!(P.only&&S.prof);pu.textContent=S.prof?`Atualizar o perfil “${S.prof}” só com estas categorias`:''}
 function profUI(){$('#prof').innerHTML=`<option value="">Regras padrão (sem calibração)</option>`+Object.keys(PROFS).filter(n=>!PROFS[n].mat||PROFS[n].mat===S.mat).sort().map(n=>`<option value="${esc(n)}"${S.prof===n?' selected':''}>${esc(n)}${PROFS[n].acc!=null?' · '+f1(PROFS[n].acc)+'%':''}</option>`).join('');$('#pdel').disabled=!S.prof;$('#pcopy').disabled=!S.prof}
 function useProf(n){S.prof=n;save();profUI();if(IMGS.length){CACHE=null;runAll(0)}else renderAll()}
 $('#tchips').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){TEACH.cls=b.dataset.t;teachUI()}});
@@ -799,7 +812,9 @@ $('#toff').addEventListener('click',()=>teach(false));
 const doTrain=()=>{if(!LABELS.length){$('#tres').innerHTML='<p class="sm bad" style="margin:0">Marque algumas sementes antes de treinar.</p>';go('ferramentas');return}LASTP=train();showTrain(LASTP);teach(false);go('ferramentas');setTimeout(()=>$('#pname').focus({preventScroll:true}),300)};
 $('#tdone').addEventListener('click',doTrain);$('#train').addEventListener('click',doTrain);
 $('#tclear').addEventListener('click',()=>{LABELS=[];teachUI();draw()});
-$('#psave').addEventListener('click',()=>{if(!LASTP)return;const n=($('#pname').value||'').trim()||'Perfil '+new Date().toLocaleString('pt-BR');const p=Object.assign({},LASTP,{mat:S.mat});delete p.miss;PROFS[n]=p;saveProfs();$('#tsave').hidden=true;$('#pname').value='';useProf(n)});
+$('#pupd').addEventListener('click',()=>{if(!LASTP||!S.prof)return;const p=Object.assign({},LASTP,{mat:S.mat});delete p.miss;delete p.only;PROFS[S.prof]=p;saveProfs();$('#tsave').hidden=true;useProf(S.prof)});
+$('#tonly').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const k=b.dataset.o;if(k==='*')TONLY.clear();else if(TONLY.has(k))TONLY.delete(k);else TONLY.add(k);tonlyUI()});
+$('#psave').addEventListener('click',()=>{if(!LASTP)return;const n=($('#pname').value||'').trim()||'Perfil '+new Date().toLocaleString('pt-BR');const p=Object.assign({},LASTP,{mat:S.mat});delete p.miss;delete p.only;PROFS[n]=p;saveProfs();$('#tsave').hidden=true;$('#pname').value='';useProf(n)});
 $('#prof').addEventListener('change',e=>useProf(e.target.value));
 $('#pdel').addEventListener('click',()=>{if(!S.prof)return;const b=$('#pdel');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmar exclusão';setTimeout(()=>{b.dataset.c='';b.textContent='Excluir'},3000);return}delete PROFS[S.prof];saveProfs();b.dataset.c='';b.textContent='Excluir';useProf('')});
 $('#pcopy').addEventListener('click',e=>{const p=active();if(p)copy('SEMPERFIL:'+btoa(unescape(encodeURIComponent(JSON.stringify({name:S.prof,...p})))),e.currentTarget)});

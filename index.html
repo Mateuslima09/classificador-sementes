@@ -140,8 +140,8 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
    <div class="row"><button class="btn p" id="tdone">Treinar agora</button><button class="btn" id="toff">Sair</button></div></div>
   <div class="mode" id="roibar" hidden><b>Área de análise</b> <span class="sm" id="roimsg">Toque em dois cantos opostos da área da bandeja. Tudo fora dela será ignorado.</span>
    <div class="row" id="roibox" hidden style="margin-top:8px"><button class="btn p" id="roione">Usar nesta foto</button><button class="btn" id="roiall">Usar em todas</button><button class="btn" id="roix">Cancelar</button></div></div>
-  <div class="mode" id="calbar" hidden><b>Escala</b> <span class="sm" id="calmsg">Toque no primeiro ponto da régua.</span>
-   <div class="row" id="calbox" hidden style="margin-top:8px"><label class="sm" for="calmm">Distância real (mm)</label><input id="calmm" type="number" min="0" step="0.1" inputmode="decimal" style="width:110px"><button class="btn p" id="calok">Aplicar</button><button class="btn" id="calx">Cancelar</button></div></div>
+  <div class="mode" id="calbar" hidden><b>Escala</b> <span class="sm" id="calmsg">Toque no primeiro ponto da régua.</span><span class="sm mut" style="display:block">Dica: use o zoom + e marque traços distantes (ex.: 2 cm e 10 cm = 80 mm).</span>
+   <div class="row" id="calbox" hidden style="margin-top:8px"><label class="sm" for="calmm">Distância real (mm)</label><input id="calmm" type="number" min="0" step="0.1" inputmode="decimal" placeholder="ex.: 80" style="width:110px"><button class="btn p" id="calok">Nesta foto</button><button class="btn" id="calall">Em todas as fotos</button><button class="btn" id="calx">Cancelar</button></div></div>
   <div class="stage"><canvas id="map" width="10" height="10" aria-label="Mapa da amostra"></canvas></div>
   <div class="row" style="margin-top:10px"><label class="sm" for="expcur">Sementes colocadas nesta foto</label><input id="expcur" type="number" min="0" step="1" inputmode="numeric" placeholder="ex.: 100" style="width:110px"><span class="sm" id="expmsg"></span></div>
   <div class="leg" id="leg"></div>
@@ -252,7 +252,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <label class="sm" for="fieldmm">Largura real do campo fotografado (mm), vale para todas as fotos</label>
   <div class="row"><input id="fieldmm" type="number" min="0" step="1" inputmode="decimal" placeholder="ex.: 210" style="width:130px"><button class="btn" id="calib">Calibrar com régua na foto aberta</button></div>
   <p class="sm" id="calinfo"></p></div>
- <p class="sm mut" style="margin-top:24px">Versão do app: <b>v14</b> · se no celular aparecer uma versão menor, feche e abra o app de novo.</p>
+ <p class="sm mut" style="margin-top:24px">Versão do app: <b>v15</b> · se no celular aparecer uma versão menor, feche e abra o app de novo.</p>
  <h2 style="margin-top:30px">Como o sistema decide</h2>
  <div class="grid2">
   <ol class="crit">
@@ -746,8 +746,10 @@ $('#expall').addEventListener('change',e=>{S.expected=numIn(e.target.value);save
 $('#fieldmm').addEventListener('change',e=>{S.fieldmm=Math.max(0,parseFloat(String(e.target.value).replace(',','.'))||0);save();thumbs();renderAll()});
 $('#calib').addEventListener('click',()=>{if(!CACHE)return;TEACH.on=false;teachUI();calib={pts:[]};$('#calbar').hidden=false;$('#calbox').hidden=true;$('#calmsg').textContent='Toque no primeiro ponto da régua.';go('mapa')});
 $('#calx').addEventListener('click',()=>{calib=null;$('#calbar').hidden=true;draw()});
-$('#calok').addEventListener('click',()=>{const mm=parseFloat(String($('#calmm').value).replace(',','.'));if(!calib||calib.pts.length<2||!(mm>0)){$('#calmsg').textContent='Informe uma distância maior que zero.';return}
- const [a,b]=calib.pts,px=Math.hypot(a[0]-b[0],a[1]-b[1]);const rec=IMGS[cur];rec.mmpo=mm/(px/rec.k);saveRec2(rec);calib=null;$('#calbar').hidden=true;renderAll()});
+function calApply(all){const mm=parseFloat(String($('#calmm').value).replace(',','.'));if(!calib||calib.pts.length<2||!(mm>0)){$('#calmsg').textContent='Informe uma distância maior que zero.';return}
+ const [a,b]=calib.pts,px=Math.hypot(a[0]-b[0],a[1]-b[1]);const rec=IMGS[cur],v=mm/(px/rec.k);/* mm por pixel da foto original */
+ for(const r of all?IMGS:[rec]){if(r===rec||!r.ow||!rec.ow){r.mmpo=v}else{r.mmpo=v*rec.ow/r.ow}saveRec2(r)}calib=null;$('#calbar').hidden=true;thumbs();renderAll();prog(`Escala: ${f2(1/(mm/px))} px por mm${all?' em todas as fotos':''}`)}
+$('#calok').addEventListener('click',()=>calApply(false));$('#calall').addEventListener('click',()=>calApply(true));
 $('#cfg').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k||!ED)return;const v=parseFloat(String(e.target.value).replace(',','.'));if(!isNaN(v))ED.p[k]=v});
 $('#rmat').addEventListener('change',e=>{if(ED){ED.mat=e.target.value;edStd()}});$('#rstd').addEventListener('change',e=>{if(ED)ED.p.std=e.target.value});
 $('#recnew').addEventListener('click',()=>edOpen(recById(S.rec)||MODELOS[0],true));$('#rcancel').addEventListener('click',()=>{ED=null;$('#reced').hidden=true});
